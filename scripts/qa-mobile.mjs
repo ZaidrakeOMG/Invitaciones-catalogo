@@ -1,10 +1,17 @@
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import assert from 'node:assert/strict';
 const target=process.env.CAZAMI_QA_URL||'http://127.0.0.1:4321/';
-const browser=await chromium.launch({headless:true});
-try {
- for(const width of [320,375,390,430,600,768,1024,1440]){
-  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+const desktop=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:600,height:900},{width:768,height:1024},{width:1024,height:768},{width:1440,height:900},{width:1920,height:1080}];
+const cases=[
+ {engine:chromium,name:'Chromium',contexts:[...desktop.map(viewport=>({viewport})),{...devices['Pixel 7']}]},
+ {engine:webkit,name:'WebKit',contexts:[{...devices['iPhone 13 mini']},{...devices['iPhone 13']},{...devices['iPad Mini']},{...devices['iPad Mini landscape']},{viewport:{width:1440,height:900}}]}
+];
+for(const {engine,name,contexts} of cases){
+ const browser=await engine.launch({headless:true});
+ try {
+ for(const options of contexts){
+  const width=options.viewport.width;
+  const page=await browser.newPage({...options,reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(target,{waitUntil:'domcontentloaded'});
@@ -22,6 +29,11 @@ try {
    assert.ok(dims.track>dims.client,'No hay desplazamiento de galería');
    await page.locator('.cz-next').click();
    await page.waitForFunction(()=>document.querySelector('#cz-counter').textContent.startsWith('02 /'));
+   await page.waitForFunction(()=>{
+    const track=document.querySelector('#cz-track').getBoundingClientRect();
+    const card=document.querySelector('.cz-current').getBoundingClientRect();
+    return Math.abs(track.left+track.width/2-card.left-card.width/2)<5;
+   });
    await page.locator('.cz-prev').click();
    await page.waitForFunction(()=>document.querySelector('#cz-counter').textContent.startsWith('01 /'));
    await page.locator('[data-cz-filter="Bodas"]').click();
@@ -32,9 +44,15 @@ try {
    assert.equal(await page.locator('[data-cz-card]:not([hidden])').count(),await cards.count());
    assert.ok(await page.locator('.cz-contact').getAttribute('href').then(x=>x.startsWith('https://wa.me/')));
    assert.ok(await page.locator('#passes-rail .pass-card').count()>=6);
+   if(width<=800){
+    await page.locator('#menu-toggle').click();
+    assert.ok(await page.locator('#navigation').isVisible(),'Menú móvil invisible');
+    await page.locator('#menu-toggle').click();
+   }
    assert.deepEqual(errors,[]);
    if(process.env.CAZAMI_SCREENSHOTS==='1')await page.screenshot({path:'qa-cazami-'+width+'.png',fullPage:true});
-   console.log('QA galería OK '+width+'px');
+   console.log('QA galería OK '+name+' '+width+'px');
   }finally{await page.close();}
  }
 }finally{await browser.close();}
+}
