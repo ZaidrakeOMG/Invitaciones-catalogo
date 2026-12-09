@@ -27,7 +27,7 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
     <div class="cz-intro" id="coleccion">
       <p class="cz-kicker">INVITACIONES DIGITALES DE AUTOR</p>
       <h1 id="showroom-title">Momentos <em>inolvidables.</em></h1>
-      <p>Invitaciones digitales premium · <strong class="cz-intro-price" data-price="invitation" data-mxn={prices.invitation} aria-live="polite">{`$${prices.invitation} MXN`}</strong></p>
+      <p>Invitaciones digitales premium · <strong id="cz-invitation-price" class="cz-intro-price" data-price="invitation" data-mxn={prices.invitation} aria-live="polite">{`$${prices.invitation} MXN`}</strong></p>
     </div>
     <CurrencyConverter />
     <section class="cz-gallery" id="novedades" aria-labelledby="examples-title" aria-roledescription="carrusel">

@@ -35,15 +35,19 @@
   function render(){
     const code=select?.value||'MXN';
     const factor=code==='MXN'?1:rate(code);
-    document.querySelectorAll<HTMLElement>('[data-price][data-mxn]').forEach(el=>{
-      const expected=el.dataset.price==='invitation'?prices.invitation:el.dataset.price==='passes'?prices.passGenerator:null;
-      const raw=Number(el.getAttribute('data-mxn'));
-      const amount=expected!==null&&raw===expected?raw:expected;
-      if(amount===null||!Number.isFinite(amount))return;
+    const label=(amount:number)=>{
       const converted=factor===null?NaN:amount*factor;
-      const useOriginal=code==='MXN'||!Number.isFinite(converted);
-      el.textContent=useOriginal?'$'+amount+' MXN':'≈ '+format(converted,code);
-    });
+      return code==='MXN'||!Number.isFinite(converted)?'$'+amount+' MXN':'≈ '+format(converted,code);
+    };
+    // Both labels are resolved directly on every selection, independently of carousel scripts.
+    const invitationLabel=label(prices.invitation);
+    const generatorLabel=label(prices.passGenerator);
+    for(const el of document.querySelectorAll<HTMLElement>('#cz-invitation-price, [data-price="invitation"], .cz-intro-price')){
+      if(el.textContent!==invitationLabel)el.textContent=invitationLabel;
+    }
+    for(const el of document.querySelectorAll<HTMLElement>('#cz-generator-price, [data-price="passes"], .cz-pass-price')){
+      if(el.textContent!==generatorLabel)el.textContent=generatorLabel;
+    }
   }
   function populate(value:Rates,stale:boolean){
     if(!select)return;
@@ -92,7 +96,13 @@
       }
     }finally{clearTimeout(timeout);}
   }
-  select?.addEventListener('change',()=>{save(CHOICE,select.value);render();});
+  function currencyChanged(){if(select){save(CHOICE,select.value);render();}}
+  select?.addEventListener('change',currencyChanged);
+  select?.addEventListener('input',currencyChanged);
+  // Also synchronize if a component is inserted or replaced after the first render.
+  const passSection=document.getElementById('pases');
+  if(passSection)new MutationObserver(()=>render()).observe(passSection,{childList:true,subtree:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
   retry?.addEventListener('click',()=>void load());
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>void load(),{once:true});
   else void load();
