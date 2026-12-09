@@ -14,7 +14,7 @@ for(const {engine,name,contexts} of cases){
   const page=await browser.newPage({...options,reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.route('https://open.er-api.com/v6/latest/MXN',route=>route.fulfill({json:{result:'success',base_code:'MXN',time_last_update_unix:Math.floor(Date.now()/1000)-60,time_next_update_unix:Math.floor(Date.now()/1000)+86400,rates:{MXN:1,USD:0.05,EUR:0.045,JPY:7.5}}}));
+   await page.route('https://open.er-api.com/v6/latest/MXN',route=>route.fulfill({json:{result:'success',base_code:'MXN',time_last_update_unix:Math.floor(Date.now()/1000)-60,time_next_update_unix:Math.floor(Date.now()/1000)+86400,rates:{MXN:1,USD:0.05,EUR:0.045,JPY:7.5,ARS:80,CLP:45}}}));
    await page.goto(target,{waitUntil:'domcontentloaded'});
    const cards=page.locator('[data-cz-card]');
    assert.ok(await cards.count()>=26,'Faltan invitaciones');
@@ -51,12 +51,19 @@ for(const {engine,name,contexts} of cases){
    assert.equal((await page.locator('[data-price="invitation"]').textContent()).trim(),'$180 MXN');
    assert.equal((await page.locator('[data-price="passes"]').textContent()).trim(),'$100 MXN');
    assert.ok((await page.locator('.cz-pass-cta a').getAttribute('href')).startsWith('https://wa.me/'));
-   await page.locator('#cz-currency').selectOption('USD');
-   assert.match(await page.locator('#cz-fx-invite').textContent(),/9[.,]00/);
-   assert.match(await page.locator('#cz-fx-passes').textContent(),/5[.,]00/);
-   assert.ok(await page.locator('[data-fx-amount="passes"]').isVisible());
+   const invitationPrice=page.locator('[data-price="invitation"]');
+   const passesPrice=page.locator('[data-price="passes"]');
+   assert.equal(await page.locator('#cz-fx-result').count(),0,'No duplicar precios en el selector');
+   for(const [code,rate] of [['USD',0.05],['ARS',80],['JPY',7.5],['CLP',45]]){
+    await page.locator('#cz-currency').selectOption(code);
+    const expected=await page.evaluate(({code,rate})=>[180,100].map(amount=>'≈ '+new Intl.NumberFormat('es-MX',{style:'currency',currency:code,currencyDisplay:'code'}).format(amount*rate)),{code,rate});
+    assert.equal(await invitationPrice.textContent(),expected[0]);
+    assert.equal(await passesPrice.textContent(),expected[1]);
+    assert.ok(!(await passesPrice.textContent()).includes('NaN'));
+   }
    await page.locator('#cz-currency').selectOption('MXN');
-   assert.ok(!(await page.locator('#cz-fx-result').isVisible()));
+   assert.equal(await invitationPrice.textContent(),'$180 MXN');
+   assert.equal(await passesPrice.textContent(),'$100 MXN');
    const passPhotos=page.locator('#passes-rail [data-view-pass]');
    assert.ok(await passPhotos.count()>=6,'Faltan pases');
    assert.ok(await page.locator('#passes-rail').evaluate(el=>el.scrollWidth>el.clientWidth),'Carrusel de pases sin desplazamiento');

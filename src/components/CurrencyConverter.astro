@@ -1,31 +1,21 @@
----
-import { prices } from '../data/site';
----
-<div class="cz-fx" id="cz-fx" data-invitation={prices.invitation} data-passes={prices.passGenerator}>
+<div class="cz-fx" id="cz-fx">
   <div class="cz-fx-main">
-    <label for="cz-currency">Ver precios en mi moneda</label>
+    <label for="cz-currency">Selecciona tu moneda</label>
     <select id="cz-currency" aria-describedby="cz-fx-status" disabled>
       <option value="MXN">MXN · Peso mexicano</option>
     </select>
   </div>
-  <div id="cz-fx-result" class="cz-fx-result" hidden aria-live="polite">
-    <span>Invitación <strong id="cz-fx-invite"></strong></span>
-    <span>Generador de pases <strong id="cz-fx-passes"></strong></span>
-  </div>
   <p class="cz-fx-note" id="cz-fx-status" role="status">Cargando monedas…</p>
   <button class="cz-fx-retry" id="cz-fx-retry" type="button" hidden>Reintentar</button>
-  <p class="cz-fx-note">Importes aproximados; el cobro se cotiza en MXN. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a></p>
+  <p class="cz-fx-note cz-fx-credit">Conversión aproximada · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Tipos de cambio: ExchangeRate-API</a></p>
 </div>
 <script>
+  import { prices } from '../data/site';
   type Rates = { result: string; base_code: string; time_last_update_unix: number; time_next_update_unix: number; rates: Record<string, number> };
-  const root=document.getElementById('cz-fx');
   const select=document.getElementById('cz-currency') as HTMLSelectElement|null;
   const status=document.getElementById('cz-fx-status');
   const retry=document.getElementById('cz-fx-retry') as HTMLButtonElement|null;
-  const result=document.getElementById('cz-fx-result');
-  const inv=document.getElementById('cz-fx-invite');
-  const pass=document.getElementById('cz-fx-passes');
-  const inline=document.querySelectorAll<HTMLElement>('[data-fx-amount]');
+  const priceLabels=document.querySelectorAll<HTMLElement>('[data-price]');
   const CACHE='cazami-fx-mxn-v1', CHOICE='cazami-currency-v1';
   const priority=['MXN','USD','EUR','CAD','GBP','COP','ARS','CLP','PEN','BRL','GTQ','HNL','CRC','DOP','BOB','PYG','UYU','VES','CUP','AUD','JPY'];
   let data:Rates|null=null;
@@ -45,18 +35,13 @@ import { prices } from '../data/site';
   }
   function render(){
     const code=select?.value||'MXN';
-    const factor=rate(code);
-    const amounts={invitation:Number(root?.dataset.invitation),passes:Number(root?.dataset.pases)};
-    const show=code!=='MXN'&&factor!==null;
-    if(result)result.hidden=!show;
-    if(show&&factor!==null){
-      if(inv)inv.textContent='≈ '+format(amounts.invitation*factor,code);
-      if(pass)pass.textContent='≈ '+format(amounts.passes*factor,code);
-    }
-    inline.forEach(el=>{
-      const amount=el.dataset.fxAmount==='invitation'?amounts.invitation:amounts.passes;
-      el.hidden=!show;
-      el.textContent=show&&factor!==null?'≈ '+format(amount*factor,code):'';
+    const factor=code==='MXN'?1:rate(code);
+    priceLabels.forEach(el=>{
+      const amount=el.dataset.price==='invitation'?prices.invitation:el.dataset.price==='passes'?prices.passGenerator:null;
+      if(amount===null||!Number.isFinite(amount))return;
+      const converted=factor===null?NaN:amount*factor;
+      const useOriginal=code==='MXN'||!Number.isFinite(converted);
+      el.textContent=useOriginal?'$'+amount+' MXN':'≈ '+format(converted,code);
     });
   }
   function populate(value:Rates,stale:boolean){
@@ -75,7 +60,7 @@ import { prices } from '../data/site';
     select.value=ordered.includes(prior)?prior:'MXN';
     select.disabled=false;
     const date=new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeZone:'America/Monterrey'}).format(new Date(value.time_last_update_unix*1000));
-    if(status)status.textContent=stale?'Sin conexión a tasas nuevas. Última tasa disponible: '+date:'Tipo de cambio actualizado: '+date;
+    if(status){status.textContent=stale?'Última tasa disponible: '+date:'Tipo de cambio actualizado: '+date;status.classList.toggle('cz-fx-sr-only',!stale);}
     if(retry)retry.hidden=!stale;
     render();
   }
@@ -85,7 +70,7 @@ import { prices } from '../data/site';
     const now=Date.now()/1000;
     if(cached&&cached.time_next_update_unix>now){populate(cached,false);return;}
     if(retry)retry.hidden=true;
-    if(status)status.textContent='Consultando tipos de cambio…';
+    if(status){status.textContent='Consultando tipos de cambio…';status.classList.remove('cz-fx-sr-only');}
     const controller=new AbortController();
     const timeout=window.setTimeout(()=>controller.abort(),8000);
     try{
@@ -100,7 +85,7 @@ import { prices } from '../data/site';
       else{
         data=null;
         if(select){select.value='MXN';select.disabled=true;}
-        if(status)status.textContent='Conversión no disponible por ahora. Los precios originales siguen en MXN.';
+        if(status){status.textContent='Conversión no disponible. Precios en MXN.';status.classList.remove('cz-fx-sr-only');}
         if(retry)retry.hidden=false;
         render();
       }
@@ -111,17 +96,15 @@ import { prices } from '../data/site';
   void load();
 </script>
 <style is:global>
- .cz-fx{width:min(100% - 32px,570px);margin:16px auto 0;padding:12px 16px;border:1px solid #e2d5c6;border-radius:14px;background:#fffdf8;color:#382e28;text-align:left;box-sizing:border-box}
- .cz-fx-main{display:flex;align-items:center;gap:12px;justify-content:space-between}
- .cz-fx-main label{font:600 13px/1.4 'DM Sans',sans-serif}
- .cz-fx-main select{flex:1;min-width:0;max-width:300px;min-height:44px;padding:8px 10px;border:1px solid #d9cbbb;border-radius:8px;background:#f8f5ef;color:#382e28;font:500 16px/1.3 'DM Sans',sans-serif}
- .cz-fx-result{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #e7dfd3;margin-top:10px;padding-top:10px}
- .cz-fx-result span{font:500 12px/1.5 'DM Sans',sans-serif;color:#79685e;min-width:0}
- .cz-fx-result strong{display:block;font:600 18px/1.4 'DM Sans',sans-serif;color:#654b3a;overflow-wrap:anywhere}
- .cz-fx-note{font:400 11px/1.45 'DM Sans',sans-serif;color:#79685e;margin:6px 0 0}
+ .cz-fx{width:min(100% - 32px,460px);margin:12px auto 0;color:#382e28;text-align:center;box-sizing:border-box}
+ .cz-fx-main{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+ .cz-fx-main label{font:600 13px/1.4 'DM Sans',sans-serif;white-space:nowrap}
+ .cz-fx-main select{flex:1 1 180px;min-width:0;max-width:250px;min-height:44px;padding:8px 10px;border:1px solid #d9cbbb;border-radius:9px;background:#fffdf8;color:#382e28;font:500 16px/1.3 'DM Sans',sans-serif}
+ .cz-fx-note{font:400 11px/1.45 'DM Sans',sans-serif;color:#79685e;margin:5px 0 0}
  .cz-fx-note a{text-decoration:underline;text-underline-offset:2px}
- .cz-fx-retry{background:none;border:0;color:#654b3a;text-decoration:underline;font-size:13px;padding:10px 0}
- .cz-fx [hidden], [data-fx-amount][hidden]{display:none!important}
- .cz-fx-inline{display:block;margin-top:6px;font:600 16px/1.5 'DM Sans',sans-serif;color:#654b3a;overflow-wrap:anywhere}
- @media(max-width:480px){.cz-fx-main{align-items:stretch;flex-direction:column;gap:5px}.cz-fx-main select{max-width:none;width:100%}.cz-fx{padding:10px 12px;margin-top:12px}.cz-fx-result strong{font-size:16px}}
+ .cz-fx-credit{font-size:10px}
+ .cz-fx-retry{background:none;border:0;color:#654b3a;text-decoration:underline;font-size:13px;padding:8px}
+ .cz-fx-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .cz-fx [hidden]{display:none!important}
+ @media(max-width:480px){.cz-fx-main{gap:5px 8px}.cz-fx-main select{max-width:100%}}
 </style>

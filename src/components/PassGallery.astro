@@ -15,7 +15,234 @@ const passes=[
   <header class="cz-pass-heading">
    <p>CAZAMI STUDIO</p>
    <h2 id="passes-title">Pases <em>digitales.</em></h2>
-   <span>Generador de pases digitales · <strong class="cz-pass-price" data-price="passes">${prices.passGenerator} MXN</strong></span>
+   <span>Generador de pases digitales · <strong class="cz-pass-price" data-price="passes" aria-live="polite">{'</strong></span>
+   <span>Toca cualquier diseño para verlo completo.</span>
+  </header>
+  <div class="cz-pass-carousel" aria-roledescription="carrusel" aria-label="Ejemplos de pases digitales">
+   <button type="button" class="cz-pass-arrow cz-pass-prev" aria-label="Pase anterior"><UiIcon name="chevron-left" size={21}/></button>
+   <div class="cz-pass-rail" id="passes-rail" tabindex="0" aria-label="Desliza o usa las flechas para recorrer los pases">
+   {passes.map((pass,index)=><figure class:list={['cz-pass-tile', {'cz-pass-active':index===0}]}><button class="cz-pass-photo" type="button" data-view-pass data-img={pass.image} data-name={pass.name} aria-label={'Ampliar pase: '+pass.name}><img src={pass.image} loading="lazy" decoding="async" alt={'Pase digital de '+pass.name}/><span class="cz-pass-enlarge"><UiIcon name="plus" size={18}/></span></button></figure>)}
+   </div>
+   <button type="button" class="cz-pass-arrow cz-pass-next" aria-label="Siguiente pase"><UiIcon name="chevron-right" size={21}/></button>
+  </div>
+  <div class="cz-pass-controls"><span id="cz-pass-position">1 / {passes.length}</span><span>Desliza para descubrir más diseños</span><button class="cz-pass-pause" type="button" aria-pressed="false">Pausar</button></div>
+  <div class="cz-pass-cta"><a href={contactHref(`Hola, CAZAMI. Me interesa el generador de pases digitales de ${prices.passGenerator} MXN.`)} target="_blank" rel="noopener noreferrer">Solicitar generador <UiIcon name="external" size={17}/></a></div>
+ </div>
+ <dialog class="cz-pass-dialog" id="pass-dialog" aria-label="Galería de pases ampliados">
+  <div class="cz-pass-viewer">
+   <div class="cz-pass-viewer-top"><span>CAZAMI / PASES DIGITALES</span><button type="button" id="pass-dialog-close" aria-label="Cerrar galería"><UiIcon name="x" size={23}/></button></div>
+   <div class="cz-pass-viewer-stage">
+    <button type="button" id="pass-view-prev" aria-label="Foto anterior"><UiIcon name="chevron-left" size={25}/></button>
+    <img id="pass-dialog-image" alt="" draggable="false"/>
+    <button type="button" id="pass-view-next" aria-label="Foto siguiente"><UiIcon name="chevron-right" size={25}/></button>
+   </div>
+   <div class="cz-pass-viewer-caption"><span id="pass-view-name"></span><span id="pass-view-count" role="status" aria-live="polite"></span></div>
+  </div>
+ </dialog>
+</section>
+<script>
+ const rail=document.getElementById('passes-rail');
+ const stage=rail?.closest<HTMLElement>('.cz-pass-carousel');
+ const previousCard=document.querySelector<HTMLButtonElement>('.cz-pass-prev');
+ const nextCard=document.querySelector<HTMLButtonElement>('.cz-pass-next');
+ const pause=document.querySelector<HTMLButtonElement>('.cz-pass-pause');
+ const position=document.getElementById('cz-pass-position');
+ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const hover=window.matchMedia('(hover: hover) and (pointer: fine)');
+ let selected=0,paused=motion.matches,inView=false,dragging=false,lastManual=0,scrollFrame=0;
+ const tiles=()=>Array.from(rail?.querySelectorAll<HTMLElement>('.cz-pass-tile')||[]);
+ function mark(index:number){
+  const items=tiles();
+  if(!items.length)return;
+  selected=Math.max(0,Math.min(index,items.length-1));
+  items.forEach((tile,i)=>tile.classList.toggle('cz-pass-active',i===selected));
+  if(position)position.textContent=(selected+1)+' / '+items.length;
+  if(previousCard)previousCard.disabled=items.length<2;
+  if(nextCard)nextCard.disabled=items.length<2;
+ }
+ function go(index:number,smooth=true){
+  const items=tiles();
+  if(!rail||!items.length)return;
+  const target=(index+items.length)%items.length;
+  const frame=rail.getBoundingClientRect(),box=items[target].getBoundingClientRect();
+  const left=rail.scrollLeft+box.left+box.width/2-frame.left-frame.width/2;
+  if(smooth&&!motion.matches)rail.scrollTo({left,behavior:'smooth'});
+  else rail.scrollLeft=left;
+  mark(target);
+ }
+ function measure(){
+  if(!rail)return;
+  const frame=rail.getBoundingClientRect(),center=frame.left+frame.width/2;
+  let best=0,distance=Infinity;
+  tiles().forEach((tile,i)=>{const box=tile.getBoundingClientRect(),d=Math.abs(box.left+box.width/2-center);if(d<distance){best=i;distance=d;}});
+  mark(best);
+ }
+ const manual=(delta:number)=>{lastManual=Date.now();go(selected+delta);};
+ previousCard?.addEventListener('click',()=>manual(-1));
+ nextCard?.addEventListener('click',()=>manual(1));
+ rail?.addEventListener('scroll',()=>{cancelAnimationFrame(scrollFrame);scrollFrame=requestAnimationFrame(measure);},{passive:true});
+ rail?.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();manual(event.key==='ArrowRight'?1:-1);}});
+ rail?.addEventListener('pointerdown',()=>{dragging=true;lastManual=Date.now();},{passive:true});
+ const release=()=>{if(dragging)lastManual=Date.now();dragging=false;};
+ window.addEventListener('pointerup',release,{passive:true});
+ window.addEventListener('pointercancel',release,{passive:true});
+ rail?.addEventListener('wheel',()=>{lastManual=Date.now();},{passive:true});
+ function updatePause(){if(pause){pause.textContent=paused?'Reanudar':'Pausar';pause.setAttribute('aria-pressed',String(paused));}}
+ pause?.addEventListener('click',()=>{paused=!paused;lastManual=Date.now();updatePause();});
+ const motionChange=()=>{paused=motion.matches;updatePause();};
+ if(typeof motion.addEventListener==='function')motion.addEventListener('change',motionChange);else motion.addListener(motionChange);
+ if(stage&&'IntersectionObserver' in window)new IntersectionObserver(entries=>{inView=entries[0]?.isIntersecting??false;},{threshold:.35}).observe(stage);
+ else inView=true;
+ if(rail&&'ResizeObserver' in window)new ResizeObserver(()=>go(selected,false)).observe(rail);
+ if(rail)new MutationObserver(()=>mark(selected)).observe(rail,{childList:true});
+ updatePause();go(0,false);
+ const dialog=document.getElementById('pass-dialog') as HTMLDialogElement|null;
+ setInterval(()=>{
+  if(paused||dragging||!inView||document.hidden||dialog?.open||tiles().length<2||Date.now()-lastManual<6500||(hover.matches&&stage?.matches(':hover'))||(stage?.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible')))return;
+  go(selected+1,selected!==tiles().length-1);
+ },4200);
+ const image=document.getElementById('pass-dialog-image') as HTMLImageElement|null;
+ const prev=document.getElementById('pass-view-prev') as HTMLButtonElement|null;
+ const next=document.getElementById('pass-view-next') as HTMLButtonElement|null;
+ const caption=document.getElementById('pass-view-name');
+ const count=document.getElementById('pass-view-count');
+ const close=document.getElementById('pass-dialog-close') as HTMLButtonElement|null;
+ let current=0;
+ let opener:HTMLButtonElement|null=null;
+ let touchStart:{x:number;y:number}|null=null;
+ const buttons=()=>Array.from(rail?.querySelectorAll<HTMLButtonElement>('[data-view-pass]')||[]);
+ function show(index:number){
+  const items=buttons();
+  if(!items.length||!image)return;
+  current=(index+items.length)%items.length;
+  const item=items[current];
+  const name=item.dataset.name||'Pase digital';
+  image.src=item.dataset.img||'';
+  image.alt='Pase digital de '+name;
+  if(caption)caption.textContent=name;
+  if(count)count.textContent=(current+1)+' / '+items.length;
+  if(prev)prev.disabled=items.length<2;
+  if(next)next.disabled=items.length<2;
+ }
+ rail?.addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-view-pass]');
+  if(!button||!dialog||!image)return;
+  const index=buttons().indexOf(button);
+  if(index<0)return;
+  lastManual=Date.now();opener=button;show(index);
+  if(!dialog.open)dialog.showModal();
+  document.documentElement.classList.add('cz-pass-open');
+  close?.focus();
+ });
+ prev?.addEventListener('click',()=>show(current-1));
+ next?.addEventListener('click',()=>show(current+1));
+ close?.addEventListener('click',()=>dialog?.close());
+ dialog?.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+ dialog?.addEventListener('keydown',event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();show(current+(event.key==='ArrowRight'?1:-1));}
+ });
+ dialog?.addEventListener('close',()=>{
+  document.documentElement.classList.remove('cz-pass-open');
+  lastManual=Date.now();image?.removeAttribute('src');
+  opener?.focus({preventScroll:true});opener=null;touchStart=null;
+ });
+ image?.addEventListener('touchstart',event=>{
+  touchStart=event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;
+ },{passive:true});
+ image?.addEventListener('touchend',event=>{
+  if(!touchStart||!event.changedTouches.length)return;
+  const end=event.changedTouches[0],dx=end.clientX-touchStart.x,dy=end.clientY-touchStart.y;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)show(current+(dx<0?1:-1));
+  touchStart=null;
+ },{passive:true});
+ image?.addEventListener('touchcancel',()=>{touchStart=null;},{passive:true});
+</script>
+<style is:global>
+ .cz-pass-gallery{background:#f8f5ef;color:#382e28;border-top:1px solid #e9e0d5;padding:clamp(35px,5vw,65px) 0!important;scroll-margin-top:80px}
+ .cz-pass-wrap{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+ .cz-pass-heading{text-align:center;margin-bottom:25px}
+ .cz-pass-heading p{font:600 10px/1.4 'DM Sans',sans-serif;letter-spacing:.2em;color:#946b50;margin:0 0 5px}
+ .cz-pass-heading h2{font:500 clamp(36px,5vw,55px)/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:-.035em;margin:0;color:#382e28}
+ .cz-pass-heading h2 em{color:#8c6754;font-weight:400}
+ .cz-pass-heading>span{display:block;color:#79685e;font:400 13px/1.5 'DM Sans',sans-serif;margin-top:8px}
+ .cz-pass-price{font-weight:700;color:#654b3a;white-space:normal;overflow-wrap:anywhere}
+ .cz-pass-cta{text-align:center;margin-top:24px}
+ .cz-pass-cta a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;max-width:100%;padding:11px 20px;border:1px solid #382e28;border-radius:99px;color:#382e28;font:600 13px/1.4 'DM Sans',sans-serif;text-decoration:none}
+ .cz-pass-cta a:hover{background:#382e28;color:#fff9ef}
+ .cz-pass-carousel{position:relative;--pass-width:clamp(250px,40vw,400px);--pass-gap:16px}
+ .cz-pass-rail{display:flex;align-items:center;gap:var(--pass-gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;scroll-behavior:auto;-webkit-overflow-scrolling:touch;padding:12px 0 18px;touch-action:pan-x pan-y}
+ .cz-pass-rail::-webkit-scrollbar{display:none}
+ .cz-pass-rail::before,.cz-pass-rail::after{content:'';flex:0 0 max(0px,calc((100% - var(--pass-width))/2 - var(--pass-gap)))}
+ .cz-pass-tile{margin:0;min-width:0;flex:0 0 var(--pass-width);scroll-snap-align:center;scroll-snap-stop:always;transform:scale(.88);opacity:.72;transition:transform .4s ease,opacity .4s ease}
+ .cz-pass-tile.cz-pass-active,.cz-pass-tile:focus-within{transform:scale(1);opacity:1}
+ .cz-pass-arrow{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:1px solid #e3d8ca;border-radius:50%;background:#fffdf8;color:#382e28;box-shadow:0 3px 12px #382e2820;padding:0}
+ .cz-pass-prev{left:max(0px,calc(50% - var(--pass-width)/2 - 24px))}.cz-pass-next{right:max(0px,calc(50% - var(--pass-width)/2 - 24px))}
+ .cz-pass-arrow:disabled{opacity:.4;cursor:default}
+ .cz-pass-controls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;text-align:center;font:500 11px/1.4 'DM Sans',sans-serif;color:#79685e}
+ .cz-pass-pause{min-height:44px;background:none;border:0;color:#654b3a;text-decoration:underline;text-underline-offset:4px;padding:0 5px;font:inherit}
+ .cz-pass-arrow:focus-visible,.cz-pass-rail:focus-visible,.cz-pass-pause:focus-visible{outline:2px solid #ba885d;outline-offset:2px}
+ .cz-pass-photo{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:4/3;background:#efe8dc;border:1px solid #e3d8ca;border-radius:13px;padding:12px;overflow:hidden;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+ .cz-pass-photo img{width:100%;height:100%;min-height:0;object-fit:contain;display:block;transition:transform .3s ease;filter:drop-shadow(0 4px 8px #49332316)}
+ .cz-pass-enlarge{position:absolute;right:9px;bottom:9px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#fffdf8;color:#382e28;box-shadow:0 2px 10px #382e2822;pointer-events:none}
+ @media(hover:hover){.cz-pass-photo:hover img{transform:scale(1.045)}}
+ .cz-pass-photo:focus-visible,.cz-pass-dialog button:focus-visible{outline:2px solid #ba885d;outline-offset:3px}
+ html.cz-pass-open{overflow:hidden}
+ .cz-pass-dialog{position:fixed;inset:0;margin:auto;width:min(900px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid #ffffff20;border-radius:16px;background:#211b18;color:#fff7ed;overflow:auto;overscroll-behavior:contain}
+ .cz-pass-dialog::backdrop{background:#15110ee8;backdrop-filter:blur(5px)}
+ .cz-pass-viewer{display:flex;flex-direction:column;padding:14px;gap:12px}
+ .cz-pass-viewer-top,.cz-pass-viewer-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 12px/1.4 'DM Sans',sans-serif;color:#e8dbce}
+ .cz-pass-viewer-top>span{font-size:10px;letter-spacing:.13em}
+ .cz-pass-viewer-stage{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:9px;min-height:0}
+ .cz-pass-viewer-stage img{display:block;width:100%;height:min(62vh,650px);height:min(62dvh,650px);object-fit:contain;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+ .cz-pass-dialog button{display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff30;border-radius:50%;background:#ffffff0d;color:#fff7ed;cursor:pointer;padding:0}
+ .cz-pass-dialog button:disabled{opacity:.4;cursor:default}
+ #pass-view-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+ @media(max-width:700px){
+  .cz-pass-wrap{width:calc(100% - 30px)}
+  .cz-pass-carousel{--pass-width:clamp(190px,70vw,340px);--pass-gap:10px}
+  .cz-pass-photo{padding:8px;border-radius:10px;aspect-ratio:4/3}
+  .cz-pass-controls{gap:8px;font-size:10px}
+  .cz-pass-enlarge{width:28px;height:28px;right:6px;bottom:6px}
+  .cz-pass-enlarge svg{width:15px;height:15px}
+  .cz-pass-heading{margin-bottom:18px}
+  .cz-pass-viewer{padding:10px;gap:8px}
+  .cz-pass-viewer-stage{position:relative;grid-template-columns:minmax(0,1fr);gap:0}
+  .cz-pass-viewer-stage img{height:min(66vh,620px);height:min(66dvh,620px)}
+  #pass-view-prev,#pass-view-next{position:absolute;top:50%;transform:translateY(-50%);z-index:1;background:#211b18c9}
+  #pass-view-prev{left:0}#pass-view-next{right:0}
+ }
+ @media(max-height:500px) and (orientation:landscape){.cz-pass-viewer-stage img{height:45vh;height:45dvh}}
+ /* Los archivos originales de pases son verticales. No encerrarlos en un marco horizontal. */
+ .cz-pass-wrap{width:min(100%,1560px)}
+ .cz-pass-heading{padding-inline:16px}
+ .cz-pass-heading>span{font-size:15px}
+ .cz-pass-price{font-size:19px}
+ .cz-pass-carousel{--pass-width:clamp(350px,30vw,440px);--pass-gap:clamp(18px,2vw,30px)}
+ .cz-pass-tile{transform:scale(.94);opacity:.88}
+ .cz-pass-tile.cz-pass-active,.cz-pass-tile:focus-within{transform:scale(1);opacity:1}
+ .cz-pass-photo{display:block;height:auto;aspect-ratio:3/4.7;padding:5px;border-radius:16px}
+ .cz-pass-photo img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;filter:none}
+ .cz-pass-prev{left:clamp(12px,3vw,44px)}.cz-pass-next{right:clamp(12px,3vw,44px)}
+ .cz-pass-controls{font-size:13px;padding-inline:12px}
+ .cz-pass-cta{padding-inline:15px}
+ @media(min-width:701px) and (max-width:1100px){
+  .cz-pass-carousel{--pass-width:clamp(340px,46vw,460px);--pass-gap:18px}
+ }
+ @media(max-width:700px){
+  .cz-pass-carousel{--pass-width:min(calc(100vw - 54px),480px);--pass-gap:12px}
+  .cz-pass-tile{transform:scale(.96)}
+  .cz-pass-photo{border-radius:14px}
+  .cz-pass-prev{left:7px}.cz-pass-next{right:7px}
+  .cz-pass-controls{font-size:12px}
+  .cz-pass-heading>span{font-size:14px}
+  .cz-pass-price{font-size:17px}
+ }
+ @media(max-height:500px) and (orientation:landscape){
+  .cz-pass-carousel{--pass-width:clamp(280px,45vw,380px)}
+ }
+ @media(prefers-reduced-motion:reduce){.cz-pass-photo img,.cz-pass-tile{transition:none!important}}
+</style>
++prices.passGenerator+' MXN'}</strong></span>
    <span class="cz-fx-inline" data-fx-amount="passes" hidden></span>
    <span>Toca cualquier diseño para verlo completo.</span>
   </header>
