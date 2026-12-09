@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PassGallery from '../components/PassGallery.astro';
+import CurrencyConverter from '../components/CurrencyConverter.astro';
 import UiIcon from '../components/UiIcon.astro';
 import { catalog, categories } from '../data/catalog';
 import { contactHref, prices } from '../data/site';
@@ -55,9 +56,11 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
       </div>
       <p id="cz-empty" hidden>No hay ejemplos de esta categoría por ahora.</p>
     </section>
+    <CurrencyConverter />
     <div class="cz-cta" id="cotizacion">
       <h2>Tu historia, <em>tu invitación.</em></h2>
       <a class="cz-contact" href={contactHref(`Hola, CAZAMI. Me interesa una invitación digital premium de ${prices.invitation} MXN.`)} target="_blank" rel="noopener noreferrer">Solicitar mi invitación · ${prices.invitation} MXN <UiIcon name="external" size={17}/></a>
+      <span class="cz-fx-inline" data-fx-amount="invitation" hidden></span>
       <small>Atención personalizada por WhatsApp</small>
     </div>
   </section>
