@@ -132,3 +132,15 @@ test('se publica una invitación con portada propia y se guarda en GitHub',async
  const removed=await call(items,req('DELETE',{type:'invitaciones',id:posted.data.item.id},cookie));
  assert.equal(removed.code,200);
 });
+
+
+test('un token rechazado por GitHub se informa sin exponer credenciales',async()=>{
+ const oldFetch=globalThis.fetch;
+ globalThis.fetch=async()=>({status:401,json:async()=>({message:'Bad credentials'})});
+ try{
+  const logged=await call(login,req('POST',{password:'2525'}));
+  const cookie=logged.headers['set-cookie'].split(';')[0];
+  const failed=await call(items,req('POST',{type:'invitacion',url:'https://token-fail.example/',category:'Bodas'},cookie));
+  assert.equal(failed.code,502);assert.match(failed.data.error,/GITHUB_TOKEN/);assert.ok(!failed.data.error.includes(process.env.GITHUB_TOKEN));
+ }finally{globalThis.fetch=oldFetch;}
+});

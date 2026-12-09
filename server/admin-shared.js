@@ -180,7 +180,7 @@ async function github(path,options={}){
     const result=response.data;
     if(response.status<200||response.status>=300){
       let message=result.message||`HTTP ${response.status}`;
-      if(response.status===401)message='Token de GitHub inválido o vencido (GITHUB_TOKEN).';
+      if(response.status===401)message='Token de GitHub inválido o vencido (GITHUB_TOKEN). Crea un token nuevo con Contents: Read and write para este repositorio, actualízalo en las variables de producción de Vercel y vuelve a desplegar. No se guardaron los cambios.';
       if(response.status===403)message='GitHub rechazó el permiso. Revisa Contents: Read and write del token.';
       if(response.status===404)message='No se encontró el repositorio o archivo: comprueba GITHUB_REPO y el acceso del token.';
       if(response.status===409)message='El catálogo cambió durante el guardado. Vuelve a intentarlo.';

@@ -20,13 +20,14 @@ import UiIcon from '../../components/UiIcon.astro';
           <label for="invite-name">Nombre (opcional)</label><input id="invite-name" type="text" maxlength="90" placeholder="Ej. XV años Valentina" />
           <label for="invite-category">Categoría</label><select id="invite-category"><option>Bodas</option><option>XV años</option><option>Celebraciones</option><option>Sacramentos</option></select>
           <label for="invite-cover">Portada personalizada (opcional)</label>
-          <label class="admin-dropzone admin-dropzone--cover" for="invite-cover"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={22}/></span><strong id="invite-cover-label">Elegir captura de la invitación</strong><small>Si no subes imagen, CAZAMI generará una captura automática después de guardar.</small></label>
+          <label class="admin-dropzone admin-dropzone--cover" for="invite-cover"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={22}/></span><strong id="invite-cover-label">Elegir captura de la invitación</strong><small>Elige un archivo o pega una captura. Si no agregas portada, se generará automáticamente.</small></label>
           <input id="invite-cover" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" />
+          <div class="admin-image-actions"><button type="button" id="invite-paste" class="admin-image-action">Pegar imagen</button><button type="button" id="invite-clear" class="admin-image-action" hidden>Quitar imagen</button><small>También puedes usar Ctrl + V o ⌘ + V.</small></div>
           <img id="invite-cover-preview" class="admin-cover-preview" alt="Vista previa de la portada elegida" hidden />
           <button type="submit" class="admin-button">Guardar invitación <UiIcon name="check" size={16}/></button></form>
       </div>
-      <div id="tab-pases" class="admin-panel admin-workpanel" role="tabpanel" hidden><span class="admin-label">02 / PASES DIGITALES</span><h2>Publicar un pase</h2><p>Solo sube la imagen; se mostrará en tu galería.</p>
-        <form id="pass-form" class="admin-fields"><label for="pass-image">Imagen del pase <span>*</span></label><label class="admin-dropzone" for="pass-image"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={24}/></span><strong id="pass-file-label">Elige una imagen de tu computadora</strong><small>JPG, PNG o WEBP · se optimiza automáticamente</small></label><input id="pass-image" type="file" accept="image/png,image/jpeg,image/webp" required class="admin-file-input" /><img id="pass-preview" alt="Vista previa del pase" hidden /><span class="admin-hint">Solo se publica la imagen, sin nombres ni otros datos.</span><button type="submit" class="admin-button">Subir pase <UiIcon name="upload" size={16}/></button></form>
+      <div id="tab-pases" class="admin-panel admin-workpanel" role="tabpanel" hidden><span class="admin-label">02 / PASES DIGITALES</span><h2>Publicar un pase</h2><p>Selecciona un archivo o pega una imagen; se mostrará en tu galería.</p>
+        <form id="pass-form" class="admin-fields"><label for="pass-image">Imagen del pase <span>*</span></label><label class="admin-dropzone" for="pass-image"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={24}/></span><strong id="pass-file-label">Elige una imagen de tu computadora</strong><small>JPG, PNG o WEBP · se optimiza automáticamente</small></label><input id="pass-image" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" /><div class="admin-image-actions"><button type="button" id="pass-paste" class="admin-image-action">Pegar imagen</button><button type="button" id="pass-clear" class="admin-image-action" hidden>Quitar imagen</button><small>También puedes usar Ctrl + V o ⌘ + V.</small></div><img id="pass-preview" alt="Vista previa del pase" hidden /><span class="admin-hint">Solo se publica la imagen, sin nombres ni otros datos.</span><button type="submit" class="admin-button">Subir pase <UiIcon name="upload" size={16}/></button></form>
       </div>
       <div class="admin-panel admin-existing"><span class="admin-label">TU HISTORIAL</span><h2>Trabajos publicados</h2><p>Administra las nuevas publicaciones de tu catálogo.</p><div id="admin-list" class="admin-list"></div></div>
       <p class="admin-publication">Los cambios se guardan en GitHub y aparecen en el catálogo público después de la publicación automática de Vercel.</p>
@@ -34,7 +35,7 @@ import UiIcon from '../../components/UiIcon.astro';
     <div id="admin-status" class="admin-status" role="status" aria-live="polite"></div>
   </div></section>
   <script>
-    type Item={id:string;name?:string;category?:string;url?:string;image?:string};
+    type Item={id:string;name?:string;category?:string;url?:string;image?:string;cover?:string};
     type Catalog={invitaciones:Item[];pases:Item[]};
     const loginPanel=document.getElementById('admin-login')!;
     const content=document.getElementById('admin-content')!;
@@ -75,28 +76,59 @@ import UiIcon from '../../components/UiIcon.astro';
     }
     document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>selected(btn.dataset.tab as 'invitaciones'|'pases')));
     document.getElementById('login-form')?.addEventListener('submit',async e=>{
-      e.preventDefault();const form=e.currentTarget as HTMLFormElement;const button=form.querySelector('button')!;button.disabled=true;say('');
+      e.preventDefault();const form=e.currentTarget as HTMLFormElement;const button=form.querySelector<HTMLButtonElement>('button[type=submit]')!;button.disabled=true;say('');
       try{await request('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:(document.getElementById('admin-pin') as HTMLInputElement).value})});form.reset();showAdmin(true);say('Acceso autorizado.');}
       catch(err){say((err as Error).message,true);}finally{button.disabled=false;}
     });
     document.getElementById('logout')?.addEventListener('click',async()=>{
       try{await request('/api/logout',{method:'POST'});}finally{showAdmin(false);say('Sesión cerrada.');}
     });
-    coverInput.addEventListener('change',()=>{
-      const file=coverInput.files?.[0];coverPreview.hidden=!file;
-      const label=document.getElementById('invite-cover-label');if(label)label.textContent=file?.name||'Elegir captura de la invitación';
-      if(file){const url=URL.createObjectURL(file);coverPreview.src=url;coverPreview.onload=()=>URL.revokeObjectURL(url);}
+    type ImageChoice={input:HTMLInputElement;preview:HTMLImageElement;label:HTMLElement;clear:HTMLButtonElement;paste:HTMLButtonElement;file:File|null;url:string|null;defaultLabel:string};
+    const coverChoice:ImageChoice={input:coverInput,preview:coverPreview,label:document.getElementById('invite-cover-label')!,clear:document.getElementById('invite-clear') as HTMLButtonElement,paste:document.getElementById('invite-paste') as HTMLButtonElement,file:null,url:null,defaultLabel:'Elegir captura de la invitación'};
+    const passChoice:ImageChoice={input:imageInput,preview,label:document.getElementById('pass-file-label')!,clear:document.getElementById('pass-clear') as HTMLButtonElement,paste:document.getElementById('pass-paste') as HTMLButtonElement,file:null,url:null,defaultLabel:'Elige una imagen de tu computadora'};
+    const allowedImage=(file:File)=>['image/jpeg','image/png','image/webp'].includes(file.type);
+    function chooseImage(choice:ImageChoice,file:File|null,pasted=false){
+      if(file&&(!allowedImage(file)||file.size>30_000_000)){say('Elige una imagen JPG, PNG o WEBP de hasta 30 MB.',true);return;}
+      if(choice.url)URL.revokeObjectURL(choice.url);
+      choice.url=null;choice.file=file;
+      if(pasted||!file)choice.input.value='';
+      choice.preview.hidden=!file;choice.clear.hidden=!file;
+      choice.label.textContent=file?(pasted?'Imagen pegada desde el portapapeles':file.name):choice.defaultLabel;
+      if(file){choice.url=URL.createObjectURL(file);choice.preview.src=choice.url;}
+      else choice.preview.removeAttribute('src');
+    }
+    function fromClipboard(blob:Blob){return new File([blob],'captura.'+(blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1]),{type:blob.type});}
+    for(const choice of [coverChoice,passChoice]){
+      choice.input.addEventListener('change',()=>{const file=choice.input.files?.[0];if(file)chooseImage(choice,file);});
+      choice.clear.addEventListener('click',()=>chooseImage(choice,null));
+      choice.paste.addEventListener('click',async()=>{
+        try{
+          if(!navigator.clipboard?.read)throw new Error('clipboard');
+          const items=await navigator.clipboard.read();
+          for(const item of items){
+            const mime=item.types.find(type=>['image/png','image/jpeg','image/webp'].includes(type));
+            if(mime){chooseImage(choice,fromClipboard(await item.getType(mime)),true);return;}
+          }
+          say('No hay una imagen compatible en el portapapeles. Copia una captura primero.',true);
+        }catch{say('Copia una captura y presiona Ctrl + V (o ⌘ + V en Mac). También puedes elegir un archivo.',true);}
+      });
+    }
+    document.addEventListener('paste',event=>{
+      if(content.hidden)return;
+      const file=Array.from(event.clipboardData?.items||[]).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile()||Array.from(event.clipboardData?.files||[]).find(file=>file.type.startsWith('image/'));
+      if(!file)return; // No interceptar URLs ni texto normal.
+      event.preventDefault();
+      chooseImage(active==='pases'?passChoice:coverChoice,file,true);
     });
     document.getElementById('invitation-form')?.addEventListener('submit',async e=>{
-      e.preventDefault();const form=e.currentTarget as HTMLFormElement;const button=form.querySelector('button')!;button.disabled=true;say('Guardando invitación…');
+      e.preventDefault();const form=e.currentTarget as HTMLFormElement;const button=form.querySelector<HTMLButtonElement>('button[type=submit]')!;button.disabled=true;say('Guardando invitación…');
       try{
-        const coverFile=coverInput.files?.[0];
+        const coverFile=coverChoice.file;
         if(coverFile&&!['image/jpeg','image/png','image/webp'].includes(coverFile.type))throw new Error('Sube una portada JPG, PNG o WEBP.');
         const cover=coverFile?await canvasDataURL(coverFile):undefined;
         say(cover?'Guardando invitación y portada…':'Guardando invitación…');
         await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'invitacion',url:(document.getElementById('invite-url') as HTMLInputElement).value,name:(document.getElementById('invite-name') as HTMLInputElement).value,category:(document.getElementById('invite-category') as HTMLSelectElement).value,cover})});
-        form.reset();coverPreview.hidden=true;
-        const label=document.getElementById('invite-cover-label');if(label)label.textContent='Elegir captura de la invitación';
+        form.reset();chooseImage(coverChoice,null);
         await load();say(cover?'Invitación y portada guardadas. Aparecerán al publicarse Vercel.':'Invitación guardada. Aparecerá primero; su portada real se generará automáticamente.');
       }catch(err){say((err as Error).message,true);}finally{button.disabled=false;}
     });
@@ -109,20 +141,17 @@ import UiIcon from '../../components/UiIcon.astro';
           if(!canvas.width||!canvas.height||canvas.width*canvas.height>16_000_000)throw new Error('Imagen demasiado grande.');
           const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se puede procesar la imagen.');ctx.drawImage(img,0,0,canvas.width,canvas.height);
           let quality=.87,result='';for(let i=0;i<6;i++){result=canvas.toDataURL('image/webp',quality);if(result.length<3_300_000)break;quality-=.12;}
-          if(!result.startsWith('data:image/webp;base64,')||result.length>3_300_000)throw new Error('La imagen sigue siendo muy pesada. Usa un archivo más pequeño.');resolve(result);
+          if(!result.startsWith('data:image/webp;base64,')){quality=.85;for(let i=0;i<6;i++){result=canvas.toDataURL('image/jpeg',quality);if(result.length<3_300_000)break;quality-=.12;}}
+          if(!/^data:image\/(webp|jpeg);base64,/.test(result)||result.length>3_300_000)throw new Error('La imagen sigue siendo muy pesada. Usa un archivo más pequeño.');resolve(result);
         }catch(err){reject(err);}
       };
       img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo abrir la imagen.'));};img.src=url;
     });}
-    imageInput.addEventListener('change',()=>{
-      const file=imageInput.files?.[0];preview.hidden=!file;const fileLabel=document.getElementById('pass-file-label');if(fileLabel)fileLabel.textContent=file?.name||'Elige una imagen de tu computadora';
-      if(file){preview.src=URL.createObjectURL(file);preview.onload=()=>URL.revokeObjectURL(preview.src);}
-    });
     document.getElementById('pass-form')?.addEventListener('submit',async e=>{
-      e.preventDefault();const file=imageInput.files?.[0];if(!file)return;
+      e.preventDefault();const file=passChoice.file;if(!file){say('Selecciona un archivo o pega una imagen del pase.',true);return;}
       if(!['image/jpeg','image/png','image/webp'].includes(file.type)){say('Elige una imagen JPG, PNG o WEBP.',true);return;}
-      const form=e.currentTarget as HTMLFormElement,button=form.querySelector('button')!;button.disabled=true;say('Preparando imagen…');
-      try{const image=await canvasDataURL(file);say('Subiendo pase…');await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'pase',image})});form.reset();preview.hidden=true;const fileLabel=document.getElementById('pass-file-label');if(fileLabel)fileLabel.textContent='Elige una imagen de tu computadora';await load();say('Pase guardado. Aparecerá en el sitio al terminar el despliegue de Vercel.');}
+      const form=e.currentTarget as HTMLFormElement,button=form.querySelector<HTMLButtonElement>('button[type=submit]')!;button.disabled=true;say('Preparando imagen…');
+      try{const image=await canvasDataURL(file);say('Subiendo pase…');await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'pase',image})});form.reset();chooseImage(passChoice,null);await load();say('Pase guardado. Aparecerá en el sitio al terminar el despliegue de Vercel.');}
       catch(err){say((err as Error).message,true);}finally{button.disabled=false;}
     });
     list.addEventListener('click',async e=>{

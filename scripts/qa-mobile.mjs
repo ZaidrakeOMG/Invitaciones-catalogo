@@ -107,6 +107,41 @@ for(const {engine,name,contexts} of cases){
    assert.deepEqual(errors,[]);
    if(process.env.CAZAMI_SCREENSHOTS==='1')await page.screenshot({path:'qa-cazami-'+width+'.png',fullPage:true});
    console.log('QA galería OK '+name+' '+width+'px');
+
+   // Admin: simular sesión y API; nunca escribir datos reales.
+   await page.route('**/api/session',route=>route.fulfill({json:{authenticated:true,configurationRequired:false}}));
+   const published=[];
+   await page.route('**/api/items',async route=>{
+    if(route.request().method()==='POST'){published.push(route.request().postDataJSON());return route.fulfill({status:201,json:{ok:true}});}
+    return route.fulfill({json:{invitaciones:[],pases:[]}});
+   });
+   await page.goto(new URL('/admin/',target).href);
+   await page.locator('#admin-content').waitFor({state:'visible'});
+   const pasteImage=async()=>{
+    await page.evaluate(()=>{
+     const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#ad7480';ctx.fillRect(0,0,32,32);
+     const base64=canvas.toDataURL('image/png').split(',')[1];
+     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+     const file=new File([bytes],'captura.png',{type:'image/png'});
+     const data=new DataTransfer();data.items.add(file);
+     document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    });
+   };
+   await page.locator('#invite-url').fill('https://demo.example/');
+   await pasteImage();
+   assert.ok(await page.locator('#invite-cover-preview').isVisible());
+   await page.locator('#invitation-form button[type=submit]').click();
+   await page.waitForFunction(()=>document.querySelector('#admin-status').textContent.includes('guardadas'));
+   assert.ok(/^data:image\//.test(published[0].cover));
+   await page.locator('[data-tab="pases"]').click();
+   await pasteImage();
+   assert.ok(await page.locator('#pass-preview').isVisible());
+   await page.locator('#pass-form button[type=submit]').click();
+   await page.waitForFunction(()=>document.querySelector('#admin-status').textContent.includes('Pase guardado'));
+   assert.ok(/^data:image\//.test(published[1].image));
+   console.log('QA portapapeles OK '+name+' '+width+'px');
+
   }finally{await page.close();}
  }
 }finally{await browser.close();}
