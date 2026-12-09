@@ -1,314 +1,234 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import InvitationCard from '../components/InvitationCard.astro';
 import PassGallery from '../components/PassGallery.astro';
 import UiIcon from '../components/UiIcon.astro';
 import { catalog, categories } from '../data/catalog';
 import { contactHref } from '../data/site';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+type ExtraInvite = { id: string; name: string; category: string; url: string; cover?: string; createdAt?: string };
+type ExtraPass = { id: string; image: string };
+const extra = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/catalogo-adicional.json'), 'utf8')) as {invitaciones?: ExtraInvite[]; pases?: ExtraPass[]};
+const original = catalog.map(item => ({
+  id: item.slug, name: item.name, category: item.category, url: item.externalDemo,
+  cover: '/invitation-previews/' + item.slug + '.jpg', fallback: item.cover || '/previews/' + item.slug + '.svg'
+}));
+const recent = (extra.invitaciones || []).filter(item => /^[0-9a-f-]{36}$/i.test(item.id) && /^https:\/\//i.test(item.url)).map((item, index) => ({item, index})).sort((a,b) => (Date.parse(b.item.createdAt || '') || 0) - (Date.parse(a.item.createdAt || '') || 0) || b.index - a.index).map(({item}) => {
+  const prefix = '/invitation-previews/nuevo-' + item.id + '.';
+  const cover = ['jpg','png','webp'].some(ext => item.cover === prefix + ext) ? item.cover! : prefix + 'jpg';
+  return { id: item.id, name: item.name, category: item.category, url: item.url, cover, fallback: '' };
+});
+const invitations = [...recent, ...original].filter((item,index,all) => all.findIndex(x => x.url === item.url) === index);
 ---
-<BaseLayout title="Catálogo de invitaciones y pases | CAZAMI STUDIO" description="Una selección de invitaciones digitales y pases personalizados que hemos creado en CAZAMI Studio.">
-  <section class="catalog-hero" id="inicio">
-    <div class="wrap catalog-hero__inner">
-      <div class="catalog-hero__copy">
-        <span class="catalog-hero__eyebrow"><UiIcon name="sparkles" size={15}/> INVITACIONES DIGITALES DE AUTOR</span>
-        <h1>El arte de<br /><em>invitar.</em></h1>
-        <p class="catalog-hero__lead">Tu celebración empieza mucho antes del gran día. Creamos invitaciones digitales que despiertan emociones desde el primer instante.</p>
-        <div class="catalog-hero__actions">
-          <a class="button button--cream" href="#coleccion">Explorar la colección <UiIcon name="arrow" size={18}/></a>
-          <a class="catalog-hero__link" href={contactHref('Hola, CAZAMI. Me gustaría crear una invitación digital personalizada para mi evento.')} target="_blank" rel="noopener noreferrer">Diseñemos la tuya <UiIcon name="external" size={16}/></a>
-        </div>
-        <div class="catalog-hero__notes">
-          <span><UiIcon name="sparkles" size={14}/> Diseños a tu estilo</span>
-          <span><UiIcon name="link" size={14}/> Experiencias interactivas</span>
-          <span><UiIcon name="ticket" size={14}/> Pases personalizados</span>
-        </div>
-      </div>
-      <div class="catalog-hero__art" aria-label="Muestra de invitaciones reales de CAZAMI">
-        <div class="hero-art__frame hero-art__frame--left" data-hero-preview="left">
-          <img src="/invitation-previews/nuevo-db1f0763-9436-4f5a-afe5-67de3c2394a6.jpg" alt="Ejemplo de invitación Baby Shower de Fresitas" loading="eager" />
-          <span class="hero-art__name">Baby Shower</span>
-        </div>
-        <div class="hero-art__frame hero-art__frame--right" data-hero-preview="right">
-          <img src="/invitation-previews/nuevo-3acbe3b2-951a-4cd4-a16e-9d5669f21591.jpg" alt="Ejemplo de invitación Zoe" loading="eager" />
-          <span class="hero-art__name">XV años</span>
-        </div>
-        <div class="hero-art__frame hero-art__frame--center" data-hero-preview="center">
-          <img src="/invitation-previews/nuevo-133b68a6-6874-4f32-aceb-303a317ebbe5.jpg" alt="Ejemplo de invitación de boda Amor Eterno" loading="eager" />
-          <span class="hero-art__name">Bodas</span>
-        </div>
-        <div class="hero-art__seal" aria-hidden="true"><span>ESTUDIO</span><UiIcon name="sparkles" size={28}/><span>CAZAMI</span></div>
-        <span class="hero-art__caption" aria-hidden="true">PORTAFOLIO DE EXPERIENCIAS</span>
-      </div>
+<BaseLayout title="Invitaciones digitales | CAZAMI STUDIO" description="Explora ejemplos reales de invitaciones digitales de CAZAMI Studio. Elige tu diseño y vive la experiencia.">
+  <section class="cz-showroom" id="inicio" aria-labelledby="showroom-title">
+    <div class="cz-intro" id="coleccion">
+      <p class="cz-kicker">INVITACIONES DIGITALES DE AUTOR</p>
+      <h1 id="showroom-title">Momentos <em>inolvidables.</em></h1>
+      <p>Encuentra la invitación perfecta para tu evento.</p>
     </div>
-    <div class="catalog-hero__bottom wrap"><span>DISEÑAMOS HISTORIAS, NO SOLO INVITACIONES</span><span>DESLIZA PARA DESCUBRIR <UiIcon name="arrow-down" size={14}/></span></div>
-  </section>
-
-  <div class="studio-intro-ribbon" aria-hidden="true">
-    <div class="wrap studio-intro-ribbon__inner"><span>EL ARTE DE CELEBRAR</span><span>DETALLES QUE EMOCIONAN</span><span>HECHO PARA TU HISTORIA</span></div>
-  </div>
-
-  <section class="studio-values" aria-label="Así diseñamos en CAZAMI">
-    <div class="wrap studio-values__inner">
-      <div class="studio-value"><span class="studio-value__number">01</span><div><strong>Con personalidad</strong><p>Cada invitación refleja el estilo de tu evento.</p></div></div>
-      <div class="studio-value"><span class="studio-value__number">02</span><div><strong>Para sentirla</strong><p>Más que una tarjeta: una experiencia interactiva.</p></div></div>
-      <div class="studio-value"><span class="studio-value__number">03</span><div><strong>Para compartirla</strong><p>Un detalle especial que llega a quienes más quieres.</p></div></div>
+    <section class="cz-gallery" id="novedades" aria-labelledby="examples-title" aria-roledescription="carrusel">
+      <h2 id="examples-title">Ejemplos</h2>
+      <div class="cz-filters" aria-label="Filtrar por evento">
+        {categories.map((category,index) => <button type="button" data-cz-filter={category} aria-pressed={index === 0}>{category === 'Todas' ? 'Todos' : category}</button>)}
+      </div>
+      <div class="cz-stage">
+        <button type="button" class="cz-arrow cz-prev" aria-label="Invitación anterior"><UiIcon name="arrow-left" size={20}/></button>
+        <div class="cz-track" id="cz-track" tabindex="0" aria-label="Galería de invitaciones, usa las flechas para navegar">
+          {invitations.map((item,index) => (
+            <a class:list={['cz-card',{'cz-current':index===0}]} data-cz-card data-category={item.category} href={item.url} target="_blank" rel="noopener noreferrer" aria-label={'Abrir invitación: ' + item.name}>
+              <div class="cz-cover">
+                <div class="cz-placeholder"><span>CAZAMI STUDIO</span><strong>{item.name}</strong><small>Ver invitación</small></div>
+                <img src={item.cover} data-fallback={item.fallback} alt={'Vista de la invitación ' + item.name} loading={index<3?'eager':'lazy'} decoding="async" />
+              </div>
+              <div class="cz-card-info"><span>{item.category}</span><h3>{item.name}</h3><span class="cz-open">Ver invitación <UiIcon name="external" size={14}/></span></div>
+            </a>
+          ))}
+        </div>
+        <button type="button" class="cz-arrow cz-next" aria-label="Siguiente invitación"><UiIcon name="arrow-right" size={20}/></button>
+      </div>
+      <div class="cz-gallery-bottom">
+        <span class="cz-counter" id="cz-counter">01 / {String(invitations.length).padStart(2,'0')}</span>
+        <span class="cz-hint">Desliza para descubrir más diseños</span>
+        <button class="cz-pause" type="button" aria-pressed="false" aria-label="Pausar movimiento automático">Pausar</button>
+      </div>
+      <p id="cz-empty" hidden>No hay ejemplos de esta categoría por ahora.</p>
+    </section>
+    <div class="cz-cta" id="cotizacion">
+      <h2>Tu historia, <em>tu invitación.</em></h2>
+      <a class="cz-contact" href={contactHref('Hola, CAZAMI. Vi sus ejemplos y quiero cotizar mi invitación digital.')} target="_blank" rel="noopener noreferrer">Solicitar mi invitación <UiIcon name="external" size={17}/></a>
+      <small>Cotizaciones personalizadas por WhatsApp</small>
     </div>
   </section>
-
-
-  <section class="featured-edition" id="novedades" aria-labelledby="featured-title">
-    <div class="wrap">
-      <div class="featured-edition__intro">
-        <div>
-          <span class="featured-edition__eyebrow"><UiIcon name="sparkles" size={15}/> LO MÁS RECIENTE EN CAZAMI</span>
-          <h2 id="featured-title">Nuestra última <em>inspiración.</em></h2>
-        </div>
-        <div class="featured-edition__aside">
-          <p>Experiencias digitales creadas para contar historias que merecen celebrarse.</p>
-          <a href="#coleccion">Ver toda la colección <UiIcon name="arrow-right" size={16}/></a>
-        </div>
-      </div>
-      <div class="featured-edition__grid" id="featured-edition-grid" aria-label="Invitaciones recientes">
-        <a class="featured-piece featured-piece--hero" data-feature="0" href="https://inv-boda-ayi-c13.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Explorar la invitación Amor Eterno">
-          <img data-feature-img src="/invitation-previews/nuevo-133b68a6-6874-4f32-aceb-303a317ebbe5.jpg" alt="Portada de la invitación Amor Eterno" loading="lazy" decoding="async"/>
-          <span class="featured-piece__shade"></span>
-          <span class="featured-piece__index">01 / EDICIÓN RECIENTE</span>
-          <span class="featured-piece__detail"><span data-feature-category>BODAS</span><strong data-feature-name>Amor Eterno</strong><span class="featured-piece__view">Descubrir invitación <UiIcon name="arrow-right" size={17}/></span></span>
-        </a>
-        <a class="featured-piece featured-piece--secondary" data-feature="1" href="https://inv-xv-zoe-c12.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Explorar la invitación Destellos de Ensueño">
-          <img data-feature-img src="/invitation-previews/nuevo-3acbe3b2-951a-4cd4-a16e-9d5669f21591.jpg" alt="Portada de la invitación Destellos de Ensueño" loading="lazy" decoding="async"/>
-          <span class="featured-piece__shade"></span>
-          <span class="featured-piece__index">02 / EDICIÓN RECIENTE</span>
-          <span class="featured-piece__detail"><span data-feature-category>XV AÑOS</span><strong data-feature-name>Destellos de Ensueño</strong><span class="featured-piece__view">Descubrir invitación <UiIcon name="arrow-right" size={17}/></span></span>
-        </a>
-        <a class="featured-piece featured-piece--secondary" data-feature="2" href="https://inv-fatima-xv-c10.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Explorar la invitación El Sueño de Fátima">
-          <img data-feature-img src="/invitation-previews/nuevo-c09cbc5a-33da-4b28-83ae-9415f25b9ca9.jpg" alt="Portada de la invitación El Sueño de Fátima" loading="lazy" decoding="async"/>
-          <span class="featured-piece__shade"></span>
-          <span class="featured-piece__index">03 / EDICIÓN RECIENTE</span>
-          <span class="featured-piece__detail"><span data-feature-category>XV AÑOS</span><strong data-feature-name>El Sueño de Fátima</strong><span class="featured-piece__view">Descubrir invitación <UiIcon name="arrow-right" size={17}/></span></span>
-        </a>
-      </div>
-      <p class="featured-edition__swipe"><UiIcon name="arrow-right" size={15}/> Desliza para descubrir más diseños</p>
-    </div>
-  </section>
-
-  <section class="portfolio section-space" id="coleccion" aria-labelledby="portfolio-title">
-    <div class="wrap">
-      <div class="section-bar"><span>01 / NUESTROS TRABAJOS</span><span>INVITACIONES DIGITALES</span></div>
-      <div class="catalog-heading"><div><span class="catalog-heading__eyebrow"><UiIcon name="grid" size={14}/> NUESTRA COLECCIÓN</span><h2 class="display-title" id="portfolio-title">Momentos que <em>inspiran.</em></h2></div><p>Explora invitaciones reales, descubre cada detalle y encuentra ese diseño que conecta contigo.</p></div>
-      <div class="portfolio-controls"><div class="filterbar" aria-label="Filtrar invitaciones">{categories.map((cat,index)=><button type="button" class:list={['filterbtn',{'filterbtn--active':index===0}]} data-filter={cat} aria-pressed={index===0}>{cat}</button>)}</div><label class="portfolio-search"><UiIcon name="search" size={16}/><input id="work-search" type="search" placeholder="Busca por nombre o evento" aria-label="Buscar invitaciones" autocomplete="off" /></label></div>
-      <p class="portfolio-count" id="portfolio-count">MOSTRANDO {catalog.length} INVITACIONES</p>
-      <div class="works-grid" id="works-grid">{catalog.map((item,index)=><InvitationCard item={item} index={index} />)}</div>
-      <p class="portfolio-empty" id="portfolio-empty" hidden>No encontramos invitaciones con esa búsqueda.</p>
-      <nav class="catalog-pagination" id="portfolio-pagination" aria-label="Páginas de invitaciones">
-        <button type="button" id="invite-prev" class="catalog-pagination__button" disabled><UiIcon name="arrow-left" size={15}/> Anterior</button>
-        <span id="invite-page-label" class="catalog-pagination__label" role="status" aria-live="polite">Página 1 de {Math.max(1,Math.ceil(catalog.length/9))}</span>
-        <button type="button" id="invite-next" class="catalog-pagination__button">Siguiente <UiIcon name="arrow-right" size={15}/></button>
-      </nav>
-    </div>
-  </section>
-
   <PassGallery />
-
-  <section class="studio-process" id="proceso" aria-labelledby="process-title">
-    <div class="wrap">
-      <div class="studio-process__top">
-        <div><span class="eyebrow">ASÍ NACE TU INVITACIÓN</span><h2 id="process-title">De una idea a <em>un recuerdo.</em></h2></div>
-        <p>Nos encargamos de transformar la esencia de tu celebración en una invitación que da gusto abrir y compartir.</p>
-      </div>
-      <div class="studio-process__grid">
-        <div class="studio-process__step"><span>01</span><h3>Cuéntanos tu idea</h3><p>Nos compartes tu evento, los colores y el estilo que te gustaría transmitir.</p></div>
-        <div class="studio-process__step"><span>02</span><h3>Lo hacemos especial</h3><p>Damos vida a una experiencia digital cuidando los detalles que hacen la diferencia.</p></div>
-        <div class="studio-process__step"><span>03</span><h3>Comparte la emoción</h3><p>Comparte tu invitación con las personas que quieres tener a tu lado.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="catalog-contact" id="cotizacion">
-    <div class="wrap catalog-contact__inner">
-      <div><span class="eyebrow">TU HISTORIA MERECE ALGO ÚNICO</span><h2>Hagámosla <em>inolvidable.</em></h2><p>Una fecha especial merece una primera impresión igual de especial. Cuéntanos qué estás imaginando.</p></div>
-      <div class="catalog-contact__cta"><a class="button button--cream" href={contactHref('Hola, CAZAMI. Vi su catálogo y quiero cotizar una invitación digital personalizada.')} target="_blank" rel="noopener noreferrer">Cotizar mi invitación <UiIcon name="external" size={17}/></a><small>Atención personalizada por WhatsApp</small></div>
-    </div>
-  </section>
-
+  <a class="cz-whatsapp" href={contactHref()} target="_blank" rel="noopener noreferrer" aria-label="Contactar a CAZAMI por WhatsApp"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.3 8L3 21l1.5-4.5A9 9 0 1 1 21 11.5Z"/><path d="M8.2 8c-.5.8.2 3 2 4.8 1.8 1.8 4 2.5 4.8 2l1-1-2.5-1.5-1 .9a8 8 0 0 1-2.7-2.7l.9-1L9.2 7Z"/></svg></a>
   <script>
-    type ExtraInvite = {id:string;name:string;category:string;url:string;cover?:string;createdAt?:string};
-    type ExtraPass = {id:string;image:string};
-    const grid=document.getElementById('works-grid');
-    const count=document.getElementById('portfolio-count');
-    const empty=document.getElementById('portfolio-empty');
-    const search=document.getElementById('work-search') as HTMLInputElement|null;
-    const filterButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
-    let category='Todas';
-    let page=1;
-    const pageSize=9;
-    const prevButton=document.getElementById('invite-prev') as HTMLButtonElement|null;
-    const nextButton=document.getElementById('invite-next') as HTMLButtonElement|null;
-    const pageLabel=document.getElementById('invite-page-label');
-    function redraw(){
-      const q=(search?.value||'').trim().toLocaleLowerCase('es-MX');
-      const matches=Array.from(grid?.querySelectorAll<HTMLElement>('[data-work-card]')||[]).filter(card=>
-        (category==='Todas'||category===card.dataset.category)&&(card.dataset.search||'').includes(q));
-      const pages=Math.max(1,Math.ceil(matches.length/pageSize));
-      page=Math.min(Math.max(page,1),pages);
-      const start=(page-1)*pageSize;
-      const visible=new Set(matches.slice(start,start+pageSize));
-      grid?.querySelectorAll<HTMLElement>('[data-work-card]').forEach(card=>{
-        card.hidden=!visible.has(card);
-        if(visible.has(card))card.classList.add('visible');
+    const track = document.querySelector<HTMLElement>('#cz-track');
+    const gallery = document.querySelector<HTMLElement>('.cz-gallery');
+    const filters = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cz-filter]'));
+    const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-cz-card]'));
+    const prev = document.querySelector<HTMLButtonElement>('.cz-prev');
+    const next = document.querySelector<HTMLButtonElement>('.cz-next');
+    const pause = document.querySelector<HTMLButtonElement>('.cz-pause');
+    const counter = document.getElementById('cz-counter');
+    const empty = document.getElementById('cz-empty');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = cards;
+    let active = 0;
+    let paused = reduced.matches;
+    let interacting = false;
+    let onscreen = true;
+    let lastInput = 0;
+    let frame = 0;
+    const number = (value:number) => String(value).padStart(2,'0');
+    function mark(index:number){
+      active = index;
+      cards.forEach(card => card.classList.toggle('cz-current',card === visible[index]));
+      if(counter) counter.textContent = number(visible.length ? index+1 : 0) + ' / ' + number(visible.length);
+    }
+    function go(index:number, smooth=true){
+      if(!track || !visible.length) return;
+      const target = (index + visible.length) % visible.length;
+      const card = visible[target];
+      const left = card.offsetLeft - (track.clientWidth - card.offsetWidth)/2;
+      track.scrollTo({left:Math.max(0,left),behavior:smooth && !reduced.matches ? 'smooth' : 'instant'});
+      mark(target);
+    }
+    function measure(){
+      if(!track || !visible.length) return;
+      const center = track.getBoundingClientRect().left + track.clientWidth/2;
+      let best = 0, distance = Infinity;
+      visible.forEach((card,index) => {
+        const box = card.getBoundingClientRect();
+        const d = Math.abs(box.left + box.width/2 - center);
+        if(d<distance){distance=d;best=index;}
       });
-      if(count)count.textContent=`MOSTRANDO ${matches.length?start+1:0}–${Math.min(start+pageSize,matches.length)} DE ${matches.length} INVITACIONES`;
-      if(empty)empty.hidden=matches.length>0;
-      if(pageLabel)pageLabel.textContent=`Página ${page} de ${pages}`;
-      if(prevButton)prevButton.disabled=page<=1;
-      if(nextButton)nextButton.disabled=page>=pages;
+      mark(best);
     }
-    filterButtons.forEach(button=>button.addEventListener('click',()=>{
-      category=button.dataset.filter||'Todas';page=1;
-      filterButtons.forEach(b=>{const active=b===button;b.classList.toggle('filterbtn--active',active);b.setAttribute('aria-pressed',String(active));});redraw();
+    track?.addEventListener('scroll',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure);},{passive:true});
+    function manual(delta:number){lastInput=Date.now();go(active+delta);}
+    prev?.addEventListener('click',()=>manual(-1));
+    next?.addEventListener('click',()=>manual(1));
+    track?.addEventListener('keydown',event=>{
+      if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();manual(event.key==='ArrowRight'?1:-1);}
+    });
+    track?.addEventListener('pointerdown',()=>{lastInput=Date.now();interacting=true;},{passive:true});
+    window.addEventListener('pointerup',()=>{if(interacting)lastInput=Date.now();interacting=false;},{passive:true});
+    window.addEventListener('pointercancel',()=>{interacting=false;lastInput=Date.now();},{passive:true});
+    track?.addEventListener('wheel',()=>{lastInput=Date.now();},{passive:true});
+    filters.forEach(button => button.addEventListener('click',()=>{
+      const category=button.dataset.czFilter;
+      filters.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      visible=cards.filter(card=>category==='Todas'||card.dataset.category===category);
+      cards.forEach(card=>card.hidden=!visible.includes(card));
+      if(empty)empty.hidden=visible.length!==0;
+      if(prev)prev.disabled=visible.length<2;
+      if(next)next.disabled=visible.length<2;
+      if(pause)pause.disabled=visible.length<2;
+      lastInput=Date.now();go(0,false);mark(0);
     }));
-    search?.addEventListener('input',()=>{page=1;redraw();});
-    const goPage=(delta:number)=>{page+=delta;redraw();document.getElementById('coleccion')?.scrollIntoView({behavior:'smooth',block:'start'});};
-    prevButton?.addEventListener('click',()=>goPage(-1));
-    nextButton?.addEventListener('click',()=>goPage(1));
-    function addInvite(item:ExtraInvite,index:number){
-      if(!grid||!item.url.startsWith('https://')||!item.id)return;
-      const article=document.createElement('article');
-      const recent=Boolean(item.createdAt&&Date.now()-Date.parse(item.createdAt)<45*86400000);
-      article.className='work-card reveal visible'+(recent?' work-card--recent':'');
-      article.dataset.workCard='';
-      article.dataset.category=item.category;
-      article.dataset.search=(item.name+' '+item.category).toLocaleLowerCase('es-MX');
-      const link=document.createElement('a');
-      link.className='work-card__cover';link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
-      link.setAttribute('aria-label','Abrir invitación de '+item.name);
-      const preview=document.createElement('div');
-      preview.className='web-preview invitation-preview web-preview--card is-awaiting-preview';
-      const placeholder=document.createElement('div');
-      placeholder.className='invitation-preview__fallback invitation-preview__fallback--new';
-      const brand=document.createElement('span');
-      brand.className='invitation-preview__brand';brand.textContent='CAZAMI STUDIO';
-      const eyebrow=document.createElement('span');
-      eyebrow.className='invitation-preview__kind';eyebrow.textContent='INVITACIÓN DIGITAL';
-      const name=document.createElement('strong');name.textContent=item.name;
-      const hint=document.createElement('span');
-      hint.className='invitation-preview__cta';hint.textContent='Explorar diseño';
-      const status=document.createElement('span');
-      status.className='invitation-preview__status';status.textContent='Preparando vista previa';
-      placeholder.append(brand,eyebrow,name,hint,status);
-      const image=document.createElement('img');
-      image.className='web-preview__actual invitation-preview__screenshot';
-      image.alt='Vista real de la invitación '+item.name;
-      image.loading='lazy';image.decoding='async';
-      const automatic='/invitation-previews/nuevo-'+item.id+'.jpg';
-      const allowed=new Set(['/invitation-previews/nuevo-'+item.id+'.jpg','/invitation-previews/nuevo-'+item.id+'.png','/invitation-previews/nuevo-'+item.id+'.webp']);
-      const manual=typeof item.cover==='string'&&allowed.has(item.cover)?item.cover:'';
-      let retries=0;
-      const delays=[20000,60000,150000,300000];
-      image.onload=()=>{image.hidden=false;preview.classList.remove('is-awaiting-preview');status.hidden=true;};
-      image.onerror=()=>{
-        image.hidden=true;preview.classList.add('is-awaiting-preview');status.hidden=false;
-        if(manual&&image.src.includes(manual)){image.src=automatic;return;}
-        if(retries>=delays.length){status.textContent='Vista en preparación · abrir invitación';return;}
-        const delay=delays[retries++];
-        window.setTimeout(()=>{
-          if(!image.isConnected)return;
-          image.hidden=false;image.src=automatic+'?actualizar='+Date.now();
-        },delay);
-      };
-      const blocker=document.createElement('div');blocker.className='web-preview__blocker';
-      preview.append(placeholder,image,blocker);
-      const ordinal=document.createElement('span');
-      ordinal.className='work-card__ordinal';ordinal.textContent=String(index+1).padStart(2,'0');
-      const newBadge=document.createElement('span');
-      newBadge.className='work-card__new';newBadge.textContent='NUEVA';
-      link.append(preview,ordinal);if(recent)link.append(newBadge);
-      const info=document.createElement('div');info.className='work-card__info';
-      const type=document.createElement('p');type.className='eyebrow';type.textContent=item.category;
-      const title=document.createElement('h3');title.textContent=item.name;
-      const actions=document.createElement('div');actions.className='work-card__links';
-      const open=document.createElement('a');
-      open.href=item.url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Ver invitación';
-      // Icono vectorial, nunca una flecha Unicode que Safari pueda pintar como emoji.
-      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      icon.setAttribute('class','ui-icon');
-      icon.setAttribute('width','16');icon.setAttribute('height','16');
-      icon.setAttribute('viewBox','0 0 24 24');
-      icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');
-      icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');
-      icon.setAttribute('stroke-linejoin','round');
-      icon.setAttribute('aria-hidden','true');
-      const iconPath=document.createElementNS('http://www.w3.org/2000/svg','path');
-      iconPath.setAttribute('d','M14 4h6v6 M20 4l-9 9 M20 13v7H4V4h7');
-      icon.append(iconPath);open.append(icon);
-      actions.append(open);info.append(type,title,actions);article.append(link,info);
-      grid.prepend(article);image.src=manual||automatic;
+    function updatePause(){
+      pause?.setAttribute('aria-pressed',String(paused));
+      pause?.setAttribute('aria-label',paused?'Reanudar movimiento automático':'Pausar movimiento automático');
+      if(pause)pause.textContent=paused?'Reanudar':'Pausar';
     }
+    pause?.addEventListener('click',()=>{paused=!paused;lastInput=Date.now();updatePause();});
+    reduced.addEventListener('change',()=>{paused=reduced.matches;updatePause();});
+    if(gallery && 'IntersectionObserver' in window)new IntersectionObserver(entries=>{onscreen=entries[0]?.isIntersecting??false;},{threshold:.2}).observe(gallery);
+    setInterval(()=>{
+      if(paused||interacting||!onscreen||document.hidden||visible.length<2||Date.now()-lastInput<6500||gallery?.matches(':hover')||gallery?.contains(document.activeElement))return;
+      go(active+1,active!==visible.length-1);
+    },4200);
+    window.addEventListener('resize',()=>go(active,false),{passive:true});
+    cards.forEach(card=>{
+      const img=card.querySelector('img');
+      if(!img)return;
+      const fail=()=>{
+        if(img.dataset.fallback&&img.dataset.used!=='1'){img.dataset.used='1';img.src=img.dataset.fallback;}
+        else img.hidden=true;
+      };
+      img.addEventListener('error',fail);
+      if(img.complete&&!img.naturalWidth)fail();
+    });
+    updatePause();go(0,false);
+    // Los pases adicionales siguen usando el mismo JSON del administrador.
     fetch('/data/catalogo-adicional.json',{cache:'no-store'}).then(async response=>{
       if(!response.ok)return;
-      const extra=await response.json() as {invitaciones?:ExtraInvite[];pases?:ExtraPass[]};
-      const initial=grid?.querySelectorAll('[data-work-card]').length||0;
-      // El JSON conserva el orden de alta: cada invitación se añade al inicio
-      // para que la última publicada aparezca antes de las anteriores.
-      // Orden de alta: la última invitación guardada queda al principio.
-      const ordered=(extra.invitaciones||[]).map((item,i)=>({item,i})).sort((a,b)=>{
-        const ta=Date.parse(a.item.createdAt||'')||0;
-        const tb=Date.parse(b.item.createdAt||'')||0;
-        return ta&&tb?ta-tb:a.i-b.i;
-      });
-      ordered.forEach(({item},i)=>addInvite(item,initial+i));
-      // Actualizar las piezas editoriales con las tres publicaciones más recientes.
-      ordered.slice().reverse().slice(0,3).forEach(({item},i)=>{
-        if(!/^[0-9a-f-]{36}$/i.test(item.id))return;
-        const featured=document.querySelector<HTMLAnchorElement>('[data-feature="'+i+'"]');
-        const picture=featured?.querySelector<HTMLImageElement>('[data-feature-img]');
-        const name=featured?.querySelector<HTMLElement>('[data-feature-name]');
-        const categoryLabel=featured?.querySelector<HTMLElement>('[data-feature-category]');
-        if(!featured||!picture||!name||!categoryLabel||!item.url.startsWith('https://'))return;
-        const prefix='/invitation-previews/nuevo-'+item.id+'.';
-        const source=typeof item.cover==='string'&&['jpg','webp','png'].some(ext=>item.cover===prefix+ext)
-          ?item.cover:prefix+'jpg';
-        const probe=new Image();
-        probe.onload=()=>{
-          picture.src=source;
-          picture.alt='Vista previa de '+item.name;
-          featured.href=item.url;
-          featured.setAttribute('aria-label','Explorar la invitación '+item.name);
-          name.textContent=item.name;
-          categoryLabel.textContent=item.category;
-        };
-        probe.src=source;
-      });
-      // Mostrar los diseños recientes en la portada sin arriesgar las imágenes de respaldo.
-      const heroSlots=['center','left','right'];
-      ordered.slice().reverse().slice(0,3).forEach(({item},i)=>{
-        if(!/^[0-9a-f-]{36}$/i.test(item.id))return;
-        const frame=document.querySelector<HTMLElement>('[data-hero-preview="'+heroSlots[i]+'"]');
-        const target=frame?.querySelector<HTMLImageElement>('img');
-        const label=frame?.querySelector<HTMLElement>('.hero-art__name');
-        if(!target||!label)return;
-        const prefix='/invitation-previews/nuevo-'+item.id+'.';
-        const path=typeof item.cover==='string'&&['jpg','png','webp'].some(ext=>item.cover===prefix+ext)
-          ?item.cover:prefix+'jpg';
-        const probe=new Image();
-        probe.onload=()=>{target.src=path;target.alt='Vista real de '+item.name;label.textContent=item.name;};
-        probe.src=path;
-      });
-
-      grid?.querySelectorAll<HTMLElement>('[data-work-card]').forEach((card,i)=>{
-        const ordinal=card.querySelector<HTMLElement>('.work-card__ordinal');
-        if(ordinal)ordinal.textContent=String(i+1).padStart(2,'0');
-      });
+      const data=await response.json() as {pases?:{id:string;image:string}[]};
       const rail=document.getElementById('passes-rail');
-      (extra.pases||[]).forEach((pass)=>{
+      (data.pases||[]).forEach(pass=>{
         if(!rail||!/^\/passes\/nuevos\/[a-z0-9-]+\.(?:png|jpe?g|webp)$/i.test(pass.image))return;
         const fig=document.createElement('figure');fig.className='pass-card';
         const button=document.createElement('button');button.type='button';button.className='pass-card__image';button.dataset.viewPass='';button.dataset.img=pass.image;button.dataset.name='Pase digital';button.setAttribute('aria-label','Ampliar pase digital');
         const mockup=document.createElement('span');mockup.className='pass-card__mockup';const img=document.createElement('img');img.src=pass.image;img.loading='lazy';img.alt='Pase digital realizado por CAZAMI';mockup.append(img);
         const zoom=document.createElement('span');zoom.className='pass-card__zoom';zoom.textContent='Ver pase';button.append(mockup,zoom);fig.append(button);rail.append(fig);
-      });redraw();
-    }).catch(()=>{/* Las muestras originales continúan visibles sin conexión. */});
-    redraw();
-
+      });
+    }).catch(()=>{});
   </script>
 </BaseLayout>
+<style is:global>
+  .cazami-home .topline,.cazami-home .mobile-dock,.cazami-home .reading-progress{display:none!important}
+  .cazami-home .header{background:#f8f5ef!important;color:#332a25!important;border-bottom:1px solid #e9e1d6!important;box-shadow:none!important;height:64px!important}
+  .cazami-home .header .brand,.cazami-home .header .brand small,.cazami-home .header .navigation a{color:#392c26!important}
+  .cazami-home .header .brand img{filter:brightness(0)}
+  .cazami-home .header .menu-toggle span{background:#392c26!important}
+  .cazami-home .header__admin{display:none!important}
+  .cazami-home .header__quote{background:#392c26!important;color:#fff9ef!important}
+  .cazami-home .cz-showroom{--cz-ink:#382e28;--cz-muted:#79685e;background:radial-gradient(ellipse at 50% 44%,#fffdf8 0,#f8f5ef 60%,#f2ede4 100%);color:var(--cz-ink);padding:clamp(22px,4vw,45px) 0 35px;overflow:hidden;scroll-margin-top:70px}
+  .cz-intro{text-align:center;padding:0 16px;scroll-margin-top:80px}
+  .cz-intro .cz-kicker{font:600 10px/1.4 'DM Sans',sans-serif;letter-spacing:.2em;color:#9a785a;margin:0 0 6px}
+  .cz-intro h1{font:500 clamp(36px,6vw,65px)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.045em;margin:0;color:var(--cz-ink)}
+  .cz-intro h1 em,.cz-cta h2 em{font-weight:400;color:#8c6754}
+  .cz-intro>p:last-child{font:400 14px/1.5 'DM Sans',sans-serif;color:var(--cz-muted);margin:8px 0 0}
+  .cz-gallery{max-width:1250px;margin:22px auto 0;position:relative;scroll-margin-top:80px}
+  .cz-gallery h2{text-align:center;font:500 30px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--cz-ink);margin:0 0 10px}
+  .cz-filters{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:0 12px;margin:0 auto 10px}
+  .cz-filters button{border:1px solid transparent;border-radius:99px;padding:8px 13px;min-height:36px;background:transparent;color:#75675e;font:500 12px/1.1 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+  .cz-filters button[aria-pressed=true]{color:#fff9f2;background:#382e28;border-color:#382e28}
+  .cz-stage{position:relative;--card-width:clamp(240px,29vw,300px)}
+  .cz-track{box-sizing:border-box;display:flex;position:relative;align-items:center;gap:clamp(12px,2.5vw,30px);width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:10px calc((100% - var(--card-width))/2) 13px;perspective:1100px;touch-action:pan-x pan-y}
+  .cz-track::-webkit-scrollbar{display:none}
+  .cz-card{position:relative;flex:0 0 var(--card-width);min-width:0;display:block;text-decoration:none!important;color:var(--cz-ink)!important;scroll-snap-align:center;scroll-snap-stop:always;transform:scale(.88);opacity:.78;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .42s;transform-origin:center center;border-radius:13px}
+  .cz-card[hidden],.cz-cover img[hidden],#cz-empty[hidden]{display:none!important}
+  .cz-card.cz-current,.cz-card:focus-visible{transform:scale(1);opacity:1}
+  .cz-card:focus-visible,.cz-arrow:focus-visible,.cz-filters button:focus-visible,.cz-pause:focus-visible,.cz-contact:focus-visible,.cz-whatsapp:focus-visible,.cz-track:focus-visible{outline:2px solid #a86f47;outline-offset:3px}
+  .cz-cover{position:relative;height:clamp(240px,37vh,355px);border:5px solid #fffdf8;border-radius:15px;overflow:hidden;background:#e6d8cb;box-shadow:0 10px 25px #634b3930}
+  .cz-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+  .cz-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:linear-gradient(145deg,#f5e9d8,#e0c4b2);color:#684c3c}
+  .cz-placeholder span{font-size:10px;letter-spacing:.17em}.cz-placeholder strong{font:500 30px/1.05 'Cormorant Garamond',Georgia,serif}.cz-placeholder small{font-size:12px}
+  .cz-card-info{padding:12px 2px 0;text-align:center;min-height:89px;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .cz-card-info>span:first-child{font:600 10px/1.2 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.13em;color:#946b50}
+  .cz-card-info h3{margin:0;font:600 clamp(23px,3vw,30px)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere;color:var(--cz-ink)}
+  .cz-open{display:inline-flex;align-items:center;gap:5px;font:500 12px/1.4 'DM Sans',sans-serif;color:#745e51}
+  .cz-arrow{position:absolute;top:43%;z-index:2;display:grid;place-items:center;width:43px;height:43px;border-radius:50%;border:1px solid #e1d3c4;background:#fffdf8;color:#382e28;box-shadow:0 4px 14px #392a2418;cursor:pointer}
+  .cz-arrow:disabled{opacity:.4;cursor:default}
+  .cz-prev{left:max(12px,calc(50% - 215px))}.cz-next{right:max(12px,calc(50% - 215px))}
+  .cz-gallery-bottom{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px;flex-wrap:wrap;color:#7d6b5f;font:500 11px/1.4 'DM Sans',sans-serif}
+  .cz-counter{font-variant-numeric:tabular-nums;color:#654b3a}.cz-pause{background:none;border:0;border-bottom:1px solid #b9a89b;color:#75675e;padding:4px 0;font:inherit;cursor:pointer}
+  #cz-empty{text-align:center;padding:15px}
+  .cz-cta{text-align:center;margin:28px auto 0;padding:23px 16px 4px;border-top:1px solid #e7dfd3;max-width:620px;scroll-margin-top:85px}
+  .cz-cta h2{font:500 clamp(29px,4vw,43px)/1.05 'Cormorant Garamond',Georgia,serif;margin:0 0 14px;color:var(--cz-ink)}
+  .cz-contact{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:11px 25px;border-radius:99px;background:#382e28;color:#fff9ef!important;font:600 13px/1.3 'DM Sans',sans-serif;text-decoration:none!important}
+  .cz-cta small{display:block;margin-top:9px;font:400 11px/1.4 'DM Sans',sans-serif;color:var(--cz-muted)}
+  .cz-whatsapp{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;z-index:96;border-radius:50%;display:grid;place-items:center;width:49px;height:49px;background:#267a51;color:white!important;box-shadow:0 5px 18px #123d3a35}
+  .cazami-home #pases{padding-block:32px!important}
+  .cazami-home #pases .section-bar,.cazami-home #pases .passes-kicker,.cazami-home #pases .lead{display:none!important}
+  .cazami-home #pases .passes-header{margin:0 0 20px!important}
+  .cazami-home #pases .display-title{font:500 clamp(28px,5vw,44px)/1.05 'Cormorant Garamond',Georgia,serif!important}
+  .cazami-home .footer{padding-bottom:35px!important}
+  @media(max-width:700px){
+    .cazami-home .header .navigation{top:64px!important;background:#f8f5ef!important;max-height:calc(100dvh - 64px)!important}
+    .cz-stage{--card-width:clamp(195px,65vw,275px)}
+    .cz-gallery{margin-top:17px}.cz-gallery h2{font-size:26px;margin-bottom:7px}
+    .cz-filters{gap:3px;margin-bottom:6px}.cz-filters button{padding:7px 9px;font-size:11px;min-height:34px}
+    .cz-cover{height:clamp(230px,36vh,320px);border-width:4px}
+    .cz-track{gap:13px;padding-top:7px;padding-bottom:9px}
+    .cz-card{transform:scale(.88)}.cz-card.cz-current,.cz-card:focus-visible{transform:scale(1)}
+    .cz-card-info{min-height:79px;padding-top:9px}.cz-card-info h3{font-size:26px}
+    .cz-arrow{width:34px;height:34px;top:41%}.cz-prev{left:10px}.cz-next{right:10px}
+    .cz-gallery-bottom{gap:8px;font-size:10px}.cz-cta{margin-top:20px;padding-top:20px}
+    .cz-intro>p:last-child{font-size:12px}
+  }
+  @media(prefers-reduced-motion:reduce){.cz-card{transition:none!important}.cz-track{scroll-behavior:auto!important}}
+</style>
