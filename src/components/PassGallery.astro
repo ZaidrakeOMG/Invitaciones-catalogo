@@ -1,5 +1,6 @@
 ---
 import UiIcon from './UiIcon.astro';
+import { contactHref, prices } from '../data/site';
 const passes=[
  {image:'/passes/aislinn-jose.webp',name:'Aislinn & José'},
  {image:'/passes/scarlett-marisol.webp',name:'Scarlett Marisol'},
@@ -14,11 +15,13 @@ const passes=[
   <header class="cz-pass-heading">
    <p>CAZAMI STUDIO</p>
    <h2 id="passes-title">Pases <em>digitales.</em></h2>
+   <span>Generador de pases digitales · <strong class="cz-pass-price" data-price="passes">${prices.passGenerator} MXN</strong></span>
    <span>Toca cualquier diseño para verlo completo.</span>
   </header>
   <div class="cz-pass-grid" id="passes-rail" aria-label="Galería de fotos de pases digitales">
    {passes.map(pass=><figure class="cz-pass-tile"><button class="cz-pass-photo" type="button" data-view-pass data-img={pass.image} data-name={pass.name} aria-label={'Ampliar pase: '+pass.name}><img src={pass.image} loading="lazy" decoding="async" alt={'Pase digital de '+pass.name}/><span class="cz-pass-enlarge"><UiIcon name="plus" size={18}/></span></button></figure>)}
   </div>
+  <div class="cz-pass-cta"><a href={contactHref(`Hola, CAZAMI. Me interesa el generador de pases digitales de ${prices.passGenerator} MXN.`)} target="_blank" rel="noopener noreferrer">Solicitar generador · ${prices.passGenerator} MXN <UiIcon name="external" size={17}/></a></div>
  </div>
  <dialog class="cz-pass-dialog" id="pass-dialog" aria-label="Galería de pases ampliados">
   <div class="cz-pass-viewer">
@@ -99,6 +102,10 @@ const passes=[
  .cz-pass-heading h2{font:500 clamp(36px,5vw,55px)/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:-.035em;margin:0;color:#382e28}
  .cz-pass-heading h2 em{color:#8c6754;font-weight:400}
  .cz-pass-heading>span{display:block;color:#79685e;font:400 13px/1.5 'DM Sans',sans-serif;margin-top:8px}
+ .cz-pass-price{font-weight:700;color:#654b3a;white-space:nowrap}
+ .cz-pass-cta{text-align:center;margin-top:24px}
+ .cz-pass-cta a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;max-width:100%;padding:11px 20px;border:1px solid #382e28;border-radius:99px;color:#382e28;font:600 13px/1.4 'DM Sans',sans-serif;text-decoration:none}
+ .cz-pass-cta a:hover{background:#382e28;color:#fff9ef}
  .cz-pass-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
  .cz-pass-tile{margin:0;min-width:0}
  .cz-pass-photo{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:4/3;background:#efe8dc;border:1px solid #e3d8ca;border-radius:13px;padding:12px;overflow:hidden;cursor:zoom-in;-webkit-tap-highlight-color:transparent}

@@ -10,10 +10,12 @@ export const site = {
   facebook: 'https://www.facebook.com/share/19jqVZiRhn/?mibextid=wwXIfr',
   whatsapp: '528717977576', // México +52 y número 871 797 7576 (formato wa.me).
   whatsappDisplay: '871 797 7576',
-  pricing: 'cotizacion', // Precios por consulta, nunca cantidades inventadas.
+  pricing: 'publico', // Precios publicados en pesos mexicanos.
   exampleUrl: 'https://zyc-invitacion.netlify.app/', // Invitación real compartida por CAZAMI.
   email: '',
 } as const;
+
+export const prices = { invitation: 180, passGenerator: 100 } as const;
 
 export function contactHref(message = 'Hola, CAZAMI. Me gustaría solicitar una cotización para una invitación digital personalizada. ¿Me pueden dar información?') {
   return site.whatsapp

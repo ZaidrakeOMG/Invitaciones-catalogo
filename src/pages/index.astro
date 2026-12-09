@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PassGallery from '../components/PassGallery.astro';
 import UiIcon from '../components/UiIcon.astro';
 import { catalog, categories } from '../data/catalog';
-import { contactHref } from '../data/site';
+import { contactHref, prices } from '../data/site';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -26,7 +26,7 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
     <div class="cz-intro" id="coleccion">
       <p class="cz-kicker">INVITACIONES DIGITALES DE AUTOR</p>
       <h1 id="showroom-title">Momentos <em>inolvidables.</em></h1>
-      <p>Encuentra la invitación perfecta para tu evento.</p>
+      <p>Invitaciones digitales premium · <strong class="cz-intro-price" data-price="invitation">${prices.invitation} MXN</strong></p>
     </div>
     <section class="cz-gallery" id="novedades" aria-labelledby="examples-title" aria-roledescription="carrusel">
       <h2 id="examples-title">Ejemplos</h2>
@@ -57,8 +57,8 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
     </section>
     <div class="cz-cta" id="cotizacion">
       <h2>Tu historia, <em>tu invitación.</em></h2>
-      <a class="cz-contact" href={contactHref('Hola, CAZAMI. Vi sus ejemplos y quiero cotizar mi invitación digital.')} target="_blank" rel="noopener noreferrer">Solicitar mi invitación <UiIcon name="external" size={17}/></a>
-      <small>Cotizaciones personalizadas por WhatsApp</small>
+      <a class="cz-contact" href={contactHref(`Hola, CAZAMI. Me interesa una invitación digital premium de ${prices.invitation} MXN.`)} target="_blank" rel="noopener noreferrer">Solicitar mi invitación · ${prices.invitation} MXN <UiIcon name="external" size={17}/></a>
+      <small>Atención personalizada por WhatsApp</small>
     </div>
   </section>
   <PassGallery />
@@ -187,6 +187,7 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
   .cz-intro h1{font:500 clamp(36px,6vw,65px)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.045em;margin:0;color:var(--cz-ink)}
   .cz-intro h1 em,.cz-cta h2 em{font-weight:400;color:#8c6754}
   .cz-intro>p:last-child{font:400 14px/1.5 'DM Sans',sans-serif;color:var(--cz-muted);margin:8px 0 0}
+  .cz-intro-price{font-weight:700;color:#654b3a;white-space:nowrap}
   .cz-gallery{max-width:1250px;margin:22px auto 0;position:relative;scroll-margin-top:80px}
   .cz-gallery h2{text-align:center;font:500 30px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--cz-ink);margin:0 0 10px}
   .cz-filters{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:0 12px;margin:0 auto 10px}

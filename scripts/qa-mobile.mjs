@@ -43,6 +43,9 @@ for(const {engine,name,contexts} of cases){
    await page.locator('[data-cz-filter="Todas"]').click();
    assert.equal(await page.locator('[data-cz-card]:not([hidden])').count(),await cards.count());
    assert.ok(await page.locator('.cz-contact').getAttribute('href').then(x=>x.startsWith('https://wa.me/')));
+   assert.equal((await page.locator('[data-price="invitation"]').textContent()).trim(),'$180 MXN');
+   assert.equal((await page.locator('[data-price="passes"]').textContent()).trim(),'$100 MXN');
+   assert.ok((await page.locator('.cz-pass-cta a').getAttribute('href')).startsWith('https://wa.me/'));
    const passPhotos=page.locator('#passes-rail [data-view-pass]');
    assert.ok(await passPhotos.count()>=6,'Faltan pases');
    const columns=await page.locator('#passes-rail').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
