@@ -48,8 +48,16 @@ for(const {engine,name,contexts} of cases){
    assert.ok((await page.locator('.cz-pass-cta a').getAttribute('href')).startsWith('https://wa.me/'));
    const passPhotos=page.locator('#passes-rail [data-view-pass]');
    assert.ok(await passPhotos.count()>=6,'Faltan pases');
-   const columns=await page.locator('#passes-rail').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-   assert.equal(columns,width<=700?2:3,'Columnas de fotos incorrectas');
+   assert.ok(await page.locator('#passes-rail').evaluate(el=>el.scrollWidth>el.clientWidth),'Carrusel de pases sin desplazamiento');
+   assert.equal(await page.locator('.cz-pass-pause').getAttribute('aria-pressed'),'true');
+   await page.locator('.cz-pass-next').click();
+   await page.waitForFunction(()=>document.querySelector('#cz-pass-position').textContent.startsWith('2 /'));
+   await page.waitForFunction(()=>{
+    const rail=document.querySelector('#passes-rail').getBoundingClientRect(),card=document.querySelector('.cz-pass-active').getBoundingClientRect();
+    return Math.abs(rail.left+rail.width/2-card.left-card.width/2)<5;
+   });
+   await page.locator('.cz-pass-prev').click();
+   await page.waitForFunction(()=>document.querySelector('#cz-pass-position').textContent.startsWith('1 /'));
    const firstPass=await passPhotos.first().getAttribute('data-img');
    await passPhotos.first().click();
    assert.ok(await page.locator('#pass-dialog').isVisible(),'No se abrió la foto');
