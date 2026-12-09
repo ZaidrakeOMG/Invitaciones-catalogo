@@ -43,7 +43,21 @@ for(const {engine,name,contexts} of cases){
    await page.locator('[data-cz-filter="Todas"]').click();
    assert.equal(await page.locator('[data-cz-card]:not([hidden])').count(),await cards.count());
    assert.ok(await page.locator('.cz-contact').getAttribute('href').then(x=>x.startsWith('https://wa.me/')));
-   assert.ok(await page.locator('#passes-rail .pass-card').count()>=6);
+   const passPhotos=page.locator('#passes-rail [data-view-pass]');
+   assert.ok(await passPhotos.count()>=6,'Faltan pases');
+   const columns=await page.locator('#passes-rail').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+   assert.equal(columns,width<=700?2:3,'Columnas de fotos incorrectas');
+   const firstPass=await passPhotos.first().getAttribute('data-img');
+   await passPhotos.first().click();
+   assert.ok(await page.locator('#pass-dialog').isVisible(),'No se abrió la foto');
+   assert.equal(await page.locator('#pass-dialog-image').getAttribute('src'),firstPass);
+   await page.locator('#pass-view-next').click();
+   assert.equal(await page.locator('#pass-dialog-image').getAttribute('src'),await passPhotos.nth(1).getAttribute('data-img'));
+   await page.keyboard.press('ArrowLeft');
+   assert.equal(await page.locator('#pass-dialog-image').getAttribute('src'),firstPass);
+   await page.locator('#pass-dialog-close').click();
+   assert.ok(!(await page.locator('#pass-dialog').isVisible()),'No se cerró la foto');
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    if(width<=800){
     await page.locator('#menu-toggle').click();
     assert.ok(await page.locator('#navigation').isVisible(),'Menú móvil invisible');

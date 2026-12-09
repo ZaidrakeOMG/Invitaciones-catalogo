@@ -1,49 +1,135 @@
 ---
 import UiIcon from './UiIcon.astro';
 const passes=[
- '/passes/aislinn-jose.webp','/passes/scarlett-marisol.webp','/passes/romina-manola.webp',
- '/passes/bernardo.webp','/passes/mayte.webp','/passes/valeria-elizabeth.webp',
+ {image:'/passes/aislinn-jose.webp',name:'Aislinn & José'},
+ {image:'/passes/scarlett-marisol.webp',name:'Scarlett Marisol'},
+ {image:'/passes/romina-manola.webp',name:'Romina Manola'},
+ {image:'/passes/bernardo.webp',name:'Bernardo'},
+ {image:'/passes/mayte.webp',name:'Mayte'},
+ {image:'/passes/valeria-elizabeth.webp',name:'Valeria Elizabeth'}
 ];
 ---
-<section class="passes-section section-space" id="pases" aria-labelledby="passes-title"><div class="wrap">
-  <div class="section-bar section-bar--inverse"><span>02 / NUESTROS TRABAJOS</span><span>PASES DIGITALES</span></div>
-  <div class="passes-header passes-header--simple"><div><span class="passes-kicker"><UiIcon name="ticket" size={15}/> PARA CUIDAR CADA DETALLE</span><h2 class="display-title" id="passes-title">Pequeños detalles, <em>gran emoción.</em></h2><p class="lead">Pases digitales que combinan con la esencia de cada celebración.</p></div></div>
-  <div class="passes-grid" id="passes-rail" aria-label="Galería de pases digitales">
-    {passes.map((img)=><figure class="pass-card"><button class="pass-card__image" type="button" data-view-pass data-img={img} data-name="Pase digital" aria-label="Ampliar pase digital"><span class="pass-card__mockup"><img src={img} loading="lazy" decoding="async" alt="Diseño de pase digital CAZAMI" /></span><span class="pass-card__zoom"><UiIcon name="external" size={14}/></span></button></figure>)}
+<section class="cz-pass-gallery" id="pases" aria-labelledby="passes-title">
+ <div class="cz-pass-wrap">
+  <header class="cz-pass-heading">
+   <p>CAZAMI STUDIO</p>
+   <h2 id="passes-title">Pases <em>digitales.</em></h2>
+   <span>Toca cualquier diseño para verlo completo.</span>
+  </header>
+  <div class="cz-pass-grid" id="passes-rail" aria-label="Galería de fotos de pases digitales">
+   {passes.map(pass=><figure class="cz-pass-tile"><button class="cz-pass-photo" type="button" data-view-pass data-img={pass.image} data-name={pass.name} aria-label={'Ampliar pase: '+pass.name}><img src={pass.image} loading="lazy" decoding="async" alt={'Pase digital de '+pass.name}/><span class="cz-pass-enlarge"><UiIcon name="plus" size={18}/></span></button></figure>)}
   </div>
-  <nav class="catalog-pagination catalog-pagination--dark" id="passes-pagination" aria-label="Páginas de pases">
-    <button type="button" id="passes-prev" class="catalog-pagination__button" disabled><UiIcon name="arrow-left" size={15}/> Anterior</button>
-    <span id="passes-page-label" class="catalog-pagination__label" role="status" aria-live="polite">Página 1 de 1</span>
-    <button type="button" id="passes-next" class="catalog-pagination__button" disabled>Siguiente <UiIcon name="arrow-right" size={15}/></button>
-  </nav>
-</div>
-<dialog class="pass-dialog" id="pass-dialog" aria-label="Pase digital ampliado"><button type="button" id="pass-dialog-close" aria-label="Cerrar pase">Cerrar <UiIcon name="x" size={14}/></button><img id="pass-dialog-image" alt="Pase digital CAZAMI" /></dialog>
+ </div>
+ <dialog class="cz-pass-dialog" id="pass-dialog" aria-label="Galería de pases ampliados">
+  <div class="cz-pass-viewer">
+   <div class="cz-pass-viewer-top"><span>CAZAMI / PASES DIGITALES</span><button type="button" id="pass-dialog-close" aria-label="Cerrar galería"><UiIcon name="x" size={23}/></button></div>
+   <div class="cz-pass-viewer-stage">
+    <button type="button" id="pass-view-prev" aria-label="Foto anterior"><UiIcon name="chevron-left" size={25}/></button>
+    <img id="pass-dialog-image" alt="" draggable="false"/>
+    <button type="button" id="pass-view-next" aria-label="Foto siguiente"><UiIcon name="chevron-right" size={25}/></button>
+   </div>
+   <div class="cz-pass-viewer-caption"><span id="pass-view-name"></span><span id="pass-view-count" role="status" aria-live="polite"></span></div>
+  </div>
+ </dialog>
 </section>
 <script>
  const rail=document.getElementById('passes-rail');
- let page=1;
- const pageSize=9;
- const prevButton=document.getElementById('passes-prev') as HTMLButtonElement|null;
- const nextButton=document.getElementById('passes-next') as HTMLButtonElement|null;
- const pageLabel=document.getElementById('passes-page-label');
- const redraw=()=>{
-  const cards=Array.from(rail?.querySelectorAll<HTMLElement>('.pass-card')||[]);
-  const pages=Math.max(1,Math.ceil(cards.length/pageSize));
-  page=Math.min(Math.max(1,page),pages);
-  const start=(page-1)*pageSize;
-  cards.forEach((card,index)=>{card.hidden=index<start||index>=start+pageSize;});
-  if(prevButton)prevButton.disabled=page===1;
-  if(nextButton)nextButton.disabled=page===pages;
-  if(pageLabel)pageLabel.textContent=`Página ${page} de ${pages}`;
- };
- const goPage=(delta:number)=>{page+=delta;redraw();document.getElementById('pases')?.scrollIntoView({behavior:'smooth',block:'start'});};
- prevButton?.addEventListener('click',()=>goPage(-1));
- nextButton?.addEventListener('click',()=>goPage(1));
- if(rail){new MutationObserver(redraw).observe(rail,{childList:true});redraw();}
  const dialog=document.getElementById('pass-dialog') as HTMLDialogElement|null;
  const image=document.getElementById('pass-dialog-image') as HTMLImageElement|null;
- // Delegación: también funciona con nuevos pases cargados desde el administrador.
- rail?.addEventListener('click',(event)=>{const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-view-pass]');if(!button||!dialog||!image)return;image.src=button.dataset.img||'';dialog.showModal();});
- document.getElementById('pass-dialog-close')?.addEventListener('click',()=>dialog?.close());
+ const prev=document.getElementById('pass-view-prev') as HTMLButtonElement|null;
+ const next=document.getElementById('pass-view-next') as HTMLButtonElement|null;
+ const caption=document.getElementById('pass-view-name');
+ const count=document.getElementById('pass-view-count');
+ const close=document.getElementById('pass-dialog-close') as HTMLButtonElement|null;
+ let current=0;
+ let opener:HTMLButtonElement|null=null;
+ let touchStart:{x:number;y:number}|null=null;
+ const buttons=()=>Array.from(rail?.querySelectorAll<HTMLButtonElement>('[data-view-pass]')||[]);
+ function show(index:number){
+  const items=buttons();
+  if(!items.length||!image)return;
+  current=(index+items.length)%items.length;
+  const item=items[current];
+  const name=item.dataset.name||'Pase digital';
+  image.src=item.dataset.img||'';
+  image.alt='Pase digital de '+name;
+  if(caption)caption.textContent=name;
+  if(count)count.textContent=(current+1)+' / '+items.length;
+  if(prev)prev.disabled=items.length<2;
+  if(next)next.disabled=items.length<2;
+ }
+ rail?.addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-view-pass]');
+  if(!button||!dialog||!image)return;
+  const index=buttons().indexOf(button);
+  if(index<0)return;
+  opener=button;show(index);
+  if(!dialog.open)dialog.showModal();
+  document.documentElement.classList.add('cz-pass-open');
+  close?.focus();
+ });
+ prev?.addEventListener('click',()=>show(current-1));
+ next?.addEventListener('click',()=>show(current+1));
+ close?.addEventListener('click',()=>dialog?.close());
  dialog?.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+ dialog?.addEventListener('keydown',event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();show(current+(event.key==='ArrowRight'?1:-1));}
+ });
+ dialog?.addEventListener('close',()=>{
+  document.documentElement.classList.remove('cz-pass-open');
+  image?.removeAttribute('src');
+  opener?.focus({preventScroll:true});opener=null;touchStart=null;
+ });
+ image?.addEventListener('touchstart',event=>{
+  touchStart=event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;
+ },{passive:true});
+ image?.addEventListener('touchend',event=>{
+  if(!touchStart||!event.changedTouches.length)return;
+  const end=event.changedTouches[0],dx=end.clientX-touchStart.x,dy=end.clientY-touchStart.y;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)show(current+(dx<0?1:-1));
+  touchStart=null;
+ },{passive:true});
+ image?.addEventListener('touchcancel',()=>{touchStart=null;},{passive:true});
 </script>
+<style is:global>
+ .cz-pass-gallery{background:#f8f5ef;color:#382e28;border-top:1px solid #e9e0d5;padding:clamp(35px,5vw,65px) 0!important;scroll-margin-top:80px}
+ .cz-pass-wrap{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+ .cz-pass-heading{text-align:center;margin-bottom:25px}
+ .cz-pass-heading p{font:600 10px/1.4 'DM Sans',sans-serif;letter-spacing:.2em;color:#946b50;margin:0 0 5px}
+ .cz-pass-heading h2{font:500 clamp(36px,5vw,55px)/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:-.035em;margin:0;color:#382e28}
+ .cz-pass-heading h2 em{color:#8c6754;font-weight:400}
+ .cz-pass-heading>span{display:block;color:#79685e;font:400 13px/1.5 'DM Sans',sans-serif;margin-top:8px}
+ .cz-pass-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+ .cz-pass-tile{margin:0;min-width:0}
+ .cz-pass-photo{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:4/3;background:#efe8dc;border:1px solid #e3d8ca;border-radius:13px;padding:12px;overflow:hidden;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+ .cz-pass-photo img{width:100%;height:100%;min-height:0;object-fit:contain;display:block;transition:transform .3s ease;filter:drop-shadow(0 4px 8px #49332316)}
+ .cz-pass-enlarge{position:absolute;right:9px;bottom:9px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#fffdf8;color:#382e28;box-shadow:0 2px 10px #382e2822;pointer-events:none}
+ @media(hover:hover){.cz-pass-photo:hover img{transform:scale(1.045)}}
+ .cz-pass-photo:focus-visible,.cz-pass-dialog button:focus-visible{outline:2px solid #ba885d;outline-offset:3px}
+ html.cz-pass-open{overflow:hidden}
+ .cz-pass-dialog{position:fixed;inset:0;margin:auto;width:min(900px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid #ffffff20;border-radius:16px;background:#211b18;color:#fff7ed;overflow:auto;overscroll-behavior:contain}
+ .cz-pass-dialog::backdrop{background:#15110ee8;backdrop-filter:blur(5px)}
+ .cz-pass-viewer{display:flex;flex-direction:column;padding:14px;gap:12px}
+ .cz-pass-viewer-top,.cz-pass-viewer-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 12px/1.4 'DM Sans',sans-serif;color:#e8dbce}
+ .cz-pass-viewer-top>span{font-size:10px;letter-spacing:.13em}
+ .cz-pass-viewer-stage{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:9px;min-height:0}
+ .cz-pass-viewer-stage img{display:block;width:100%;height:min(62vh,650px);height:min(62dvh,650px);object-fit:contain;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+ .cz-pass-dialog button{display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff30;border-radius:50%;background:#ffffff0d;color:#fff7ed;cursor:pointer;padding:0}
+ .cz-pass-dialog button:disabled{opacity:.4;cursor:default}
+ #pass-view-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+ @media(max-width:700px){
+  .cz-pass-wrap{width:calc(100% - 30px)}
+  .cz-pass-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .cz-pass-photo{padding:6px;border-radius:10px;aspect-ratio:1/1}
+  .cz-pass-enlarge{width:28px;height:28px;right:6px;bottom:6px}
+  .cz-pass-enlarge svg{width:15px;height:15px}
+  .cz-pass-heading{margin-bottom:18px}
+  .cz-pass-viewer{padding:10px;gap:8px}
+  .cz-pass-viewer-stage{position:relative;grid-template-columns:minmax(0,1fr);gap:0}
+  .cz-pass-viewer-stage img{height:min(66vh,620px);height:min(66dvh,620px)}
+  #pass-view-prev,#pass-view-next{position:absolute;top:50%;transform:translateY(-50%);z-index:1;background:#211b18c9}
+  #pass-view-prev{left:0}#pass-view-next{right:0}
+ }
+ @media(max-height:500px) and (orientation:landscape){.cz-pass-viewer-stage img{height:45vh;height:45dvh}}
+ @media(prefers-reduced-motion:reduce){.cz-pass-photo img{transition:none!important}}
+</style>

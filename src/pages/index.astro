@@ -165,10 +165,10 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
       const rail=document.getElementById('passes-rail');
       (data.pases||[]).forEach(pass=>{
         if(!rail||!/^\/passes\/nuevos\/[a-z0-9-]+\.(?:png|jpe?g|webp)$/i.test(pass.image))return;
-        const fig=document.createElement('figure');fig.className='pass-card';
-        const button=document.createElement('button');button.type='button';button.className='pass-card__image';button.dataset.viewPass='';button.dataset.img=pass.image;button.dataset.name='Pase digital';button.setAttribute('aria-label','Ampliar pase digital');
-        const mockup=document.createElement('span');mockup.className='pass-card__mockup';const img=document.createElement('img');img.src=pass.image;img.loading='lazy';img.alt='Pase digital realizado por CAZAMI';mockup.append(img);
-        const zoom=document.createElement('span');zoom.className='pass-card__zoom';zoom.textContent='Ver pase';button.append(mockup,zoom);fig.append(button);rail.append(fig);
+        const fig=document.createElement('figure');fig.className='cz-pass-tile';
+        const button=document.createElement('button');button.type='button';button.className='cz-pass-photo';button.dataset.viewPass='';button.dataset.img=pass.image;button.dataset.name='Pase digital';button.setAttribute('aria-label','Ampliar pase digital');
+        const img=document.createElement('img');img.src=pass.image;img.loading='lazy';img.decoding='async';img.alt='Pase digital realizado por CAZAMI';
+        const zoom=document.createElement('span');zoom.className='cz-pass-enlarge';zoom.setAttribute('aria-hidden','true');zoom.textContent='+';button.append(img,zoom);fig.append(button);rail.append(fig);
       });
     }).catch(()=>{});
   </script>
@@ -218,10 +218,6 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
   .cz-contact{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:11px 25px;border-radius:99px;background:#382e28;color:#fff9ef!important;font:600 13px/1.3 'DM Sans',sans-serif;text-decoration:none!important}
   .cz-cta small{display:block;margin-top:9px;font:400 11px/1.4 'DM Sans',sans-serif;color:var(--cz-muted)}
   .cz-whatsapp{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;z-index:96;border-radius:50%;display:grid;place-items:center;width:49px;height:49px;background:#267a51;color:white!important;box-shadow:0 5px 18px #123d3a35}
-  .cazami-home #pases{padding-block:32px!important}
-  .cazami-home #pases .section-bar,.cazami-home #pases .passes-kicker,.cazami-home #pases .lead{display:none!important}
-  .cazami-home #pases .passes-header{margin:0 0 20px!important}
-  .cazami-home #pases .display-title{font:500 clamp(28px,5vw,44px)/1.05 'Cormorant Garamond',Georgia,serif!important}
   .cazami-home .footer{padding-bottom:35px!important}
   @media(max-width:700px){
     .cazami-home .header .navigation{top:64px!important;background:#f8f5ef!important;max-height:calc(100dvh - 64px)!important}
