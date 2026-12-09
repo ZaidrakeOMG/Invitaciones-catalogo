@@ -4,7 +4,7 @@ const target=process.env.CAZAMI_QA_URL||'http://127.0.0.1:4321/';
 const desktop=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:600,height:900},{width:768,height:1024},{width:1024,height:768},{width:1440,height:900},{width:1920,height:1080}];
 const cases=[
  {engine:chromium,name:'Chromium',contexts:[...desktop.map(viewport=>({viewport})),{...devices['Pixel 7']}]},
- {engine:webkit,name:'WebKit',contexts:[{...devices['iPhone 13 mini']},{...devices['iPhone 13']},{...devices['iPad Mini']},{...devices['iPad Mini landscape']},{viewport:{width:1440,height:900}}]}
+ {engine:webkit,name:'WebKit',contexts:[{viewport:{width:375,height:812},isMobile:true,hasTouch:true,deviceScaleFactor:3},{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3},{viewport:{width:768,height:1024},isMobile:true,hasTouch:true,deviceScaleFactor:2},{viewport:{width:1024,height:768},isMobile:true,hasTouch:true,deviceScaleFactor:2},{viewport:{width:1440,height:900}}]}
 ];
 for(const {engine,name,contexts} of cases){
  const browser=await engine.launch({headless:true});
@@ -27,6 +27,10 @@ for(const {engine,name,contexts} of cases){
    const dims=await page.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,track:document.querySelector('#cz-track').scrollWidth,client:document.querySelector('#cz-track').clientWidth}));
    assert.ok(dims.doc<=dims.w+2,'Desbordamiento horizontal');
    assert.ok(dims.track>dims.client,'No hay desplazamiento de galería');
+   const minCard=width<=700?Math.min(width-60,475):width<=1100?Math.max(335,width*.46-5):Math.min(435,width*.30-5);
+   const cover=await page.locator('.cz-current .cz-cover').boundingBox();
+   assert.ok(cover.width>=minCard,'Invitación demasiado pequeña: '+cover.width+' < '+minCard);
+   assert.ok(cover.height>cover.width*1.4,'Portada demasiado horizontal');
    await page.locator('.cz-next').click();
    await page.waitForFunction(()=>document.querySelector('#cz-counter').textContent.startsWith('02 /'));
    await page.waitForFunction(()=>{
@@ -50,6 +54,11 @@ for(const {engine,name,contexts} of cases){
    assert.ok(await passPhotos.count()>=6,'Faltan pases');
    assert.ok(await page.locator('#passes-rail').evaluate(el=>el.scrollWidth>el.clientWidth),'Carrusel de pases sin desplazamiento');
    assert.equal(await page.locator('.cz-pass-pause').getAttribute('aria-pressed'),'true');
+   const passCover=await page.locator('.cz-pass-active .cz-pass-photo').boundingBox();
+   assert.ok(passCover.width>=minCard,'Pase demasiado pequeño: '+passCover.width+' < '+minCard);
+   assert.ok(passCover.height>passCover.width*1.4,'Pase vertical en marco horizontal');
+   assert.equal(await page.locator('.cz-pass-active img').evaluate(el=>getComputedStyle(el).objectFit),'contain');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Desbordamiento después de la galería de pases');
    await page.locator('.cz-pass-next').click();
    await page.waitForFunction(()=>document.querySelector('#cz-pass-position').textContent.startsWith('2 /'));
    await page.waitForFunction(()=>{

@@ -212,5 +212,33 @@ const passes=[
   #pass-view-prev{left:0}#pass-view-next{right:0}
  }
  @media(max-height:500px) and (orientation:landscape){.cz-pass-viewer-stage img{height:45vh;height:45dvh}}
+ /* Los archivos originales de pases son verticales. No encerrarlos en un marco horizontal. */
+ .cz-pass-wrap{width:min(100%,1560px)}
+ .cz-pass-heading{padding-inline:16px}
+ .cz-pass-heading>span{font-size:15px}
+ .cz-pass-price{font-size:19px}
+ .cz-pass-carousel{--pass-width:clamp(350px,30vw,440px);--pass-gap:clamp(18px,2vw,30px)}
+ .cz-pass-tile{transform:scale(.94);opacity:.88}
+ .cz-pass-tile.cz-pass-active,.cz-pass-tile:focus-within{transform:scale(1);opacity:1}
+ .cz-pass-photo{display:block;height:auto;aspect-ratio:3/4.7;padding:5px;border-radius:16px}
+ .cz-pass-photo img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;filter:none}
+ .cz-pass-prev{left:clamp(12px,3vw,44px)}.cz-pass-next{right:clamp(12px,3vw,44px)}
+ .cz-pass-controls{font-size:13px;padding-inline:12px}
+ .cz-pass-cta{padding-inline:15px}
+ @media(min-width:701px) and (max-width:1100px){
+  .cz-pass-carousel{--pass-width:clamp(340px,46vw,460px);--pass-gap:18px}
+ }
+ @media(max-width:700px){
+  .cz-pass-carousel{--pass-width:min(calc(100vw - 54px),480px);--pass-gap:12px}
+  .cz-pass-tile{transform:scale(.96)}
+  .cz-pass-photo{border-radius:14px}
+  .cz-pass-prev{left:7px}.cz-pass-next{right:7px}
+  .cz-pass-controls{font-size:12px}
+  .cz-pass-heading>span{font-size:14px}
+  .cz-pass-price{font-size:17px}
+ }
+ @media(max-height:500px) and (orientation:landscape){
+  .cz-pass-carousel{--pass-width:clamp(280px,45vw,380px)}
+ }
  @media(prefers-reduced-motion:reduce){.cz-pass-photo img,.cz-pass-tile{transition:none!important}}
 </style>
