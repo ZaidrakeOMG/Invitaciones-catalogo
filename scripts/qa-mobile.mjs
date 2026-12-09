@@ -52,7 +52,11 @@ for(const {engine,name,contexts} of cases){
    assert.equal((await page.locator('[data-price="passes"]').textContent()).trim(),'$100 MXN');
    assert.ok((await page.locator('.cz-pass-cta a').getAttribute('href')).startsWith('https://wa.me/'));
    const invitationPrice=page.locator('[data-price="invitation"]');
+   assert.equal(await invitationPrice.count(),1);
+   assert.equal(await invitationPrice.getAttribute('data-mxn'),'180');
    const passesPrice=page.locator('[data-price="passes"]');
+   assert.equal(await passesPrice.count(),1);
+   assert.equal(await passesPrice.getAttribute('data-mxn'),'100');
    assert.equal(await page.locator('#cz-fx-result').count(),0,'No duplicar precios en el selector');
    for(const [code,rate] of [['USD',0.05],['ARS',80],['JPY',7.5],['CLP',45]]){
     await page.locator('#cz-currency').selectOption(code);

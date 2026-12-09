@@ -15,7 +15,6 @@
   const select=document.getElementById('cz-currency') as HTMLSelectElement|null;
   const status=document.getElementById('cz-fx-status');
   const retry=document.getElementById('cz-fx-retry') as HTMLButtonElement|null;
-  const priceLabels=document.querySelectorAll<HTMLElement>('[data-price]');
   const CACHE='cazami-fx-mxn-v1', CHOICE='cazami-currency-v1';
   const priority=['MXN','USD','EUR','CAD','GBP','COP','ARS','CLP','PEN','BRL','GTQ','HNL','CRC','DOP','BOB','PYG','UYU','VES','CUP','AUD','JPY'];
   let data:Rates|null=null;
@@ -36,8 +35,10 @@
   function render(){
     const code=select?.value||'MXN';
     const factor=code==='MXN'?1:rate(code);
-    priceLabels.forEach(el=>{
-      const amount=el.dataset.price==='invitation'?prices.invitation:el.dataset.price==='passes'?prices.passGenerator:null;
+    document.querySelectorAll<HTMLElement>('[data-price][data-mxn]').forEach(el=>{
+      const expected=el.dataset.price==='invitation'?prices.invitation:el.dataset.price==='passes'?prices.passGenerator:null;
+      const raw=Number(el.getAttribute('data-mxn'));
+      const amount=expected!==null&&raw===expected?raw:expected;
       if(amount===null||!Number.isFinite(amount))return;
       const converted=factor===null?NaN:amount*factor;
       const useOriginal=code==='MXN'||!Number.isFinite(converted);
@@ -93,7 +94,9 @@
   }
   select?.addEventListener('change',()=>{save(CHOICE,select.value);render();});
   retry?.addEventListener('click',()=>void load());
-  void load();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>void load(),{once:true});
+  else void load();
+  window.addEventListener('pageshow',render);
 </script>
 <style is:global>
  .cz-fx{width:min(100% - 32px,460px);margin:12px auto 0;color:#382e28;text-align:center;box-sizing:border-box}
