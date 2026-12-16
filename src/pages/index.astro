@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 
 type ExtraInvite = { id: string; name: string; category: string; url: string; cover?: string; createdAt?: string };
 type ExtraPass = { id: string; image: string };
-const extra = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/catalogo-adicional.json'), 'utf8')) as {invitaciones?: ExtraInvite[]; pases?: ExtraPass[]};
+const extra = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/catalogo-adicional.json'), 'utf8')) as {invitaciones?: ExtraInvite[]; pases?: ExtraPass[]; destacados?: string[]};
 const original = catalog.map(item => ({
   id: item.slug, name: item.name, category: item.category, url: item.externalDemo,
   cover: '/invitation-previews/' + item.slug + '.jpg', fallback: item.cover || '/previews/' + item.slug + '.svg'
@@ -20,7 +20,11 @@ const recent = (extra.invitaciones || []).filter(item => /^[0-9a-f-]{36}$/i.test
   const cover = ['jpg','png','webp'].some(ext => item.cover === prefix + ext) ? item.cover! : prefix + 'jpg';
   return { id: item.id, name: item.name, category: item.category, url: item.url, cover, fallback: '' };
 });
-const invitations = [...recent, ...original].filter((item,index,all) => all.findIndex(x => x.url === item.url) === index);
+const allInvitations = [...recent, ...original].filter((item,index,all) => all.findIndex(x => x.url === item.url) === index);
+const featuredIds = Array.isArray(extra.destacados) ? [...new Set(extra.destacados)] : [];
+const featured = featuredIds.map(id => allInvitations.find(item => item.id === id)).filter((item): item is typeof allInvitations[number] => Boolean(item));
+const featuredSet = new Set(featured.map(item => item.id));
+const invitations = [...featured, ...allInvitations.filter(item => !featuredSet.has(item.id))];
 ---
 <BaseLayout title="Invitaciones digitales | CAZAMI STUDIO" description="Explora ejemplos reales de invitaciones digitales de CAZAMI Studio. Elige tu diseño y vive la experiencia.">
   <section class="cz-showroom" id="inicio" aria-labelledby="showroom-title">
@@ -31,7 +35,8 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
     </div>
     <CurrencyConverter />
     <section class="cz-gallery" id="novedades" aria-labelledby="examples-title" aria-roledescription="carrusel">
-      <h2 id="examples-title">Ejemplos</h2>
+      <h2 id="examples-title">{featured.length ? "Diseños que enamoran" : "Ejemplos"}</h2>
+      {featured.length > 0 && <p class="cz-featured-intro">Una selección especial de nuestro estudio · Descubre todos los diseños</p>}
       <div class="cz-filters" aria-label="Filtrar por evento">
         {categories.map((category,index) => <button type="button" data-cz-filter={category} aria-pressed={index === 0}>{category === 'Todas' ? 'Todos' : category}</button>)}
       </div>
@@ -43,6 +48,7 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
               <div class="cz-cover">
                 <div class="cz-placeholder"><span>CAZAMI STUDIO</span><strong>{item.name}</strong><small>Ver invitación</small></div>
                 <img src={item.cover} data-fallback={item.fallback} alt={'Vista de la invitación ' + item.name} loading={index<3?'eager':'lazy'} decoding="async" />
+                {featuredSet.has(item.id) && <span class="cz-featured-badge">✦ Destacada</span>}
               </div>
               <div class="cz-card-info"><span>{item.category}</span><h3>{item.name}</h3><span class="cz-open">Ver invitación <UiIcon name="external" size={14}/></span></div>
             </a>
@@ -82,7 +88,7 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
     let paused = reduced.matches;
     let interacting = false;
     let onscreen = true;
-    let lastInput = 0;
+    let lastInput = Date.now();
     let frame = 0;
     const number = (value:number) => String(value).padStart(2,'0');
     function mark(index:number){
@@ -306,4 +312,6 @@ const invitations = [...recent, ...original].filter((item,index,all) => all.find
     .cz-stage{--card-width:clamp(280px,45vw,380px)}
   }
   @media(prefers-reduced-motion:reduce){.cz-card{transition:none!important}.cz-track{scroll-behavior:auto!important}}
+  .cz-featured-intro{text-align:center;color:#79685e;font:400 13px/1.5 'DM Sans',sans-serif;margin:0 auto 12px;padding:0 20px}
+  .cz-featured-badge{position:absolute;z-index:1;top:12px;left:12px;padding:7px 11px;background:#fffaf1;color:#684a36;border:1px solid #e5d4bd;border-radius:99px;font:600 11px/1.2 'DM Sans',sans-serif;letter-spacing:.035em;box-shadow:0 2px 12px #382e2820}
 </style>

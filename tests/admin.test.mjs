@@ -144,3 +144,23 @@ test('un token rechazado por GitHub se informa sin exponer credenciales',async()
   assert.equal(failed.code,502);assert.match(failed.data.error,/GITHUB_TOKEN/);assert.ok(!failed.data.error.includes(process.env.GITHUB_TOKEN));
  }finally{globalThis.fetch=oldFetch;}
 });
+
+test('destacados conserva el orden, admite trabajos base y nuevos, y se limpia al eliminar',async()=>{
+ const logged=await call(login,req('POST',{password:'2525'}));const cookie=logged.headers['set-cookie'].split(';')[0];
+ const created=await call(items,req('POST',{type:'invitacion',url:'https://destacada.example/',category:'Bodas'},cookie));assert.equal(created.code,201);
+ const id=created.data.item.id;
+ const save=ids=>call(items,req('POST',{type:'destacados',ids},cookie));
+ assert.equal((await call(items,req('POST',{type:'destacados',ids:['zyc-invitacion']}))).code,401);
+ assert.equal((await save(['desconocido'])).code,400);
+ assert.equal((await save([id,id])).code,400);
+ assert.equal((await save(Array.from({length:13},(_,i)=>'id-'+i))).code,400);
+ assert.equal((await save([id,'zyc-invitacion'])).code,200);
+ assert.deepEqual(current.destacados,[id,'zyc-invitacion']);
+ assert.deepEqual((await call(items,req('GET',{},cookie))).data.destacados,[id,'zyc-invitacion']);
+ assert.equal((await save(['zyc-invitacion',id])).code,200);
+ assert.deepEqual(current.destacados,['zyc-invitacion',id]);
+ assert.equal((await call(items,req('DELETE',{type:'invitaciones',id},cookie))).code,200);
+ assert.deepEqual(current.destacados,['zyc-invitacion']);
+ assert.equal((await save([])).code,200);
+ assert.deepEqual(current.destacados,[]);
+});

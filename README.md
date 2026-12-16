@@ -8,7 +8,7 @@ Incluye **panel privado** para dar de alta invitaciones por URL y pases subiendo
 - `/` — catálogo de invitaciones, filtros, galería "Pases que hemos hecho" y contacto.
 - Conserva las **14 invitaciones** y **6 pases** del proyecto original.
 - Las altas del administrador se suman a estos trabajos; no los reemplazan.
-- Las **invitaciones más recientes aparecen primero**; los diseños iniciales permanecen en el catálogo.
+- Las **invitaciones destacadas** aparecen primero, en el orden elegido desde administración; las demás se ordenan como antes, con las más recientes al principio.
 - `/admin/` — acceso a la administración. La contraseña **no está en el JavaScript del navegador**.
 
 ## Publicación con Vercel + GitHub (importante)
@@ -43,6 +43,8 @@ El flujo guarda las capturas **antes de sincronizar Git**, para que los cambios 
 ## ¿Cómo funciona el panel?
 
 **Invitaciones:** pega una URL `https://...`, elige categoría y, si lo deseas, escribe un nombre. Se agrega a la lista de invitaciones del sitio.
+
+**Destacadas:** en Invitaciones, elige hasta 12 portadas (incluidos diseños originales), ordénalas con las flechas y guarda. La selección se almacena en el mismo JSON y se publica mediante Vercel. Quitar toda la selección recupera el orden automático.
 
 **Pases:** selecciona una imagen JPG, PNG o WEBP. El navegador la optimiza y sube únicamente la imagen; no es necesario escribir nombres ni datos de invitados. Límite final 2.5 MB por imagen.
 

@@ -29,14 +29,25 @@ import UiIcon from '../../components/UiIcon.astro';
       <div id="tab-pases" class="admin-panel admin-workpanel" role="tabpanel" hidden><span class="admin-label">02 / PASES DIGITALES</span><h2>Publicar un pase</h2><p>Selecciona un archivo o pega una imagen; se mostrará en tu galería.</p>
         <form id="pass-form" class="admin-fields"><label for="pass-image">Imagen del pase <span>*</span></label><label class="admin-dropzone" for="pass-image"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={24}/></span><strong id="pass-file-label">Elige una imagen de tu computadora</strong><small>JPG, PNG o WEBP · se optimiza automáticamente</small></label><input id="pass-image" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" /><div class="admin-image-actions"><button type="button" id="pass-paste" class="admin-image-action">Pegar imagen</button><button type="button" id="pass-clear" class="admin-image-action" hidden>Quitar imagen</button><small>También puedes usar Ctrl + V o ⌘ + V.</small></div><img id="pass-preview" alt="Vista previa del pase" hidden /><span class="admin-hint">Solo se publica la imagen, sin nombres ni otros datos.</span><button type="submit" class="admin-button">Subir pase <UiIcon name="upload" size={16}/></button></form>
       </div>
+      <section id="featured-panel" class="admin-panel admin-featured">
+        <span class="admin-label">✦ CURADURÍA DEL INICIO</span><h2>Invitaciones destacadas</h2>
+        <p>Elige hasta 12 diseños que aparecerán primero en el carrusel público. Cambia su orden con las flechas. Los demás seguirán disponibles.</p>
+        <div class="featured-toolbar"><strong id="featured-count" aria-live="polite">0 / 12 seleccionadas</strong><button type="button" id="featured-clear" class="admin-image-action">Quitar selección</button></div>
+        <ol id="featured-order" class="featured-order" aria-label="Orden de aparición"></ol>
+        <label class="featured-search-label" for="featured-search">Buscar invitaciones</label><input id="featured-search" type="search" placeholder="Nombre o categoría" />
+        <div id="featured-grid" class="featured-grid"></div>
+        <button type="button" id="featured-save" class="admin-button" disabled>Guardar orden de inicio <UiIcon name="check" size={16}/></button>
+        <p id="featured-message" class="featured-message" role="status" aria-live="polite"></p>
+      </section>
       <div class="admin-panel admin-existing"><span class="admin-label">TU HISTORIAL</span><h2>Trabajos publicados</h2><p>Administra las nuevas publicaciones de tu catálogo.</p><div id="admin-list" class="admin-list"></div></div>
       <p class="admin-publication">Los cambios se guardan en GitHub y aparecen en el catálogo público después de la publicación automática de Vercel.</p>
     </div>
     <div id="admin-status" class="admin-status" role="status" aria-live="polite"></div>
   </div></section>
   <script>
+    import { catalog as baseCatalog } from '../../data/catalog';
     type Item={id:string;name?:string;category?:string;url?:string;image?:string;cover?:string};
-    type Catalog={invitaciones:Item[];pases:Item[]};
+    type Catalog={invitaciones:Item[];pases:Item[];destacados?:string[]};
     const loginPanel=document.getElementById('admin-login')!;
     const content=document.getElementById('admin-content')!;
     const status=document.getElementById('admin-status')!;
@@ -47,6 +58,59 @@ import UiIcon from '../../components/UiIcon.astro';
     const coverPreview=document.getElementById('invite-cover-preview') as HTMLImageElement;
     let active:'invitaciones'|'pases'='invitaciones';
     let catalog:Catalog={invitaciones:[],pases:[]};
+    let featuredDraft:string[]=[];
+    let featuredSaved:string[]=[];
+    let featuredBusy=false;
+    let featuredReady=false;
+    const featuredPanel=document.getElementById('featured-panel')!;
+    const featuredGrid=document.getElementById('featured-grid')!;
+    const featuredOrder=document.getElementById('featured-order')!;
+    const featuredSearch=document.getElementById('featured-search') as HTMLInputElement;
+    const featuredSave=document.getElementById('featured-save') as HTMLButtonElement;
+    const featuredClear=document.getElementById('featured-clear') as HTMLButtonElement;
+    const featuredMessage=document.getElementById('featured-message')!;
+    const allFeaturedItems=()=>[...catalog.invitaciones.slice().reverse().map(item=>({...item,cover:item.cover||'/invitation-previews/nuevo-'+item.id+'.jpg',fallback:''})),...baseCatalog.map(item=>({id:item.slug,name:item.name,category:item.category,url:item.externalDemo,cover:'/invitation-previews/'+item.slug+'.jpg',fallback:item.cover||'/previews/'+item.slug+'.svg'}))].filter((item,index,all)=>all.findIndex(x=>x.url===item.url)===index);
+    const featureNotice=(message:string,error=false)=>{featuredMessage.textContent=message;featuredMessage.classList.toggle('is-error',error);};
+    function renderFeatured(){
+      const items=allFeaturedItems(), byId=new Map(items.map(item=>[item.id,item]));
+      const dirty=JSON.stringify(featuredDraft)!==JSON.stringify(featuredSaved);
+      document.getElementById('featured-count')!.textContent=featuredDraft.length+' / 12 seleccionadas';
+      featuredSave.disabled=!featuredReady||featuredBusy||!dirty;
+      featuredClear.disabled=!featuredReady||featuredBusy||!featuredDraft.length;
+      featuredOrder.replaceChildren();
+      featuredDraft.forEach((id,index)=>{
+        const item=byId.get(id);if(!item)return;
+        const li=document.createElement('li');
+        const name=document.createElement('span');name.textContent=item.name||'Invitación';li.append(name);
+        for(const delta of [-1,1]){
+          const move=document.createElement('button');move.type='button';move.textContent=delta===-1?'↑':'↓';move.disabled=featuredBusy||!featuredReady||index+delta<0||index+delta>=featuredDraft.length;
+          move.setAttribute('aria-label',(delta===-1?'Subir ':'Bajar ')+(item.name||'invitación'));
+          move.addEventListener('click',()=>{[featuredDraft[index],featuredDraft[index+delta]]=[featuredDraft[index+delta],featuredDraft[index]];renderFeatured();const next=featuredOrder.children[index+delta]?.querySelectorAll('button')[delta===-1?0:1];if(next instanceof HTMLButtonElement&&!next.disabled)next.focus();});li.append(move);
+        }
+        featuredOrder.append(li);
+      });
+      featuredGrid.replaceChildren();
+      const term=featuredSearch.value.trim().toLocaleLowerCase('es');
+      items.filter(item=>((item.name||'')+' '+(item.category||'')).toLocaleLowerCase('es').includes(term)).forEach(item=>{
+        const pos=featuredDraft.indexOf(item.id), chosen=pos!==-1;
+        const button=document.createElement('button');button.type='button';button.className='featured-card';button.dataset.featureId=item.id;button.setAttribute('aria-pressed',String(chosen));button.disabled=featuredBusy||!featuredReady||(!chosen&&featuredDraft.length>=12);
+        const art=document.createElement('span');art.className='featured-art';
+        const image=document.createElement('img');image.src=item.cover;image.alt='';image.loading='lazy';
+        image.onerror=()=>{if(item.fallback&&image.dataset.fallback!=='1'){image.dataset.fallback='1';image.src=item.fallback;}else image.hidden=true;};
+        const marker=document.createElement('span');marker.className='featured-marker';marker.textContent=chosen?String(pos+1):'+';art.append(image,marker);
+        const title=document.createElement('strong');title.textContent=item.name||'Invitación';const category=document.createElement('small');category.textContent=item.category||'';button.append(art,title,category);
+        button.addEventListener('click',()=>{featuredDraft=chosen?featuredDraft.filter(id=>id!==item.id):[...featuredDraft,item.id];featureNotice('');renderFeatured();Array.from(featuredGrid.querySelectorAll<HTMLButtonElement>('button')).find(b=>b.dataset.featureId===item.id)?.focus();});featuredGrid.append(button);
+      });
+      if(!featuredGrid.children.length){const empty=document.createElement('p');empty.textContent='No hay invitaciones que coincidan.';featuredGrid.append(empty);}
+    }
+    featuredSearch.addEventListener('input',renderFeatured);
+    featuredClear.addEventListener('click',()=>{featuredDraft=[];featureNotice('');renderFeatured();});
+    featuredSave.addEventListener('click',async()=>{
+      if(featuredBusy||!featuredReady)return;
+      featuredBusy=true;renderFeatured();featureNotice('Guardando selección…');
+      try{const data=await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'destacados',ids:featuredDraft})});featuredSaved=[...data.destacados];featuredDraft=[...featuredSaved];catalog.destacados=[...featuredSaved];featureNotice('Selección guardada. El inicio se actualizará con la publicación de Vercel.');}
+      catch(err){featureNotice((err as Error).message,true);}finally{featuredBusy=false;renderFeatured();}
+    });
     const say=(message:string,error=false)=>{status.textContent=message;status.classList.toggle('is-error',error);};
     async function request(url:string,options:RequestInit={}){
       const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
@@ -54,14 +118,14 @@ import UiIcon from '../../components/UiIcon.astro';
       if(!response.ok)throw new Error(data.error||'No se pudo completar la solicitud.');
       return data;
     }
-    function showAdmin(authenticated:boolean){loginPanel.hidden=authenticated;content.hidden=!authenticated; if(authenticated)void load();}
+    function showAdmin(authenticated:boolean){loginPanel.hidden=authenticated;content.hidden=!authenticated; if(authenticated){featuredReady=false;void load();}else{featuredReady=false;featuredDraft=[];featuredSaved=[];renderFeatured();}}
     function selected(name:'invitaciones'|'pases'){
       active=name;
       document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button=>{const is=button.dataset.tab===name;button.classList.toggle('is-active',is);button.setAttribute('aria-selected',String(is));});
-      document.getElementById('tab-invitaciones')!.hidden=name!=='invitaciones';document.getElementById('tab-pases')!.hidden=name!=='pases';render();
+      document.getElementById('tab-invitaciones')!.hidden=name!=='invitaciones';document.getElementById('tab-pases')!.hidden=name!=='pases';featuredPanel.hidden=name!=='invitaciones';render();
     }
     async function load(){
-      try{catalog=await request('/api/items');render();}catch(e){say((e as Error).message,true);}
+      try{catalog=await request('/api/items');const valid=new Set(allFeaturedItems().map(item=>item.id));featuredSaved=(Array.isArray(catalog.destacados)?catalog.destacados:[]).filter(id=>valid.has(id));featuredDraft=[...featuredSaved];featuredReady=true;renderFeatured();render();}catch(e){say((e as Error).message,true);}
     }
     function render(){
       list.replaceChildren();const items=[...catalog[active]].reverse();
@@ -129,7 +193,7 @@ import UiIcon from '../../components/UiIcon.astro';
         say(cover?'Guardando invitación y portada…':'Guardando invitación…');
         await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'invitacion',url:(document.getElementById('invite-url') as HTMLInputElement).value,name:(document.getElementById('invite-name') as HTMLInputElement).value,category:(document.getElementById('invite-category') as HTMLSelectElement).value,cover})});
         form.reset();chooseImage(coverChoice,null);
-        await load();say(cover?'Invitación y portada guardadas. Aparecerán al publicarse Vercel.':'Invitación guardada. Aparecerá primero; su portada real se generará automáticamente.');
+        await load();say(cover?'Invitación y portada guardadas. Aparecerán al publicarse Vercel.':'Invitación guardada. Aparecerá entre las más recientes después de las destacadas; su portada real se generará automáticamente.');
       }catch(err){say((err as Error).message,true);}finally{button.disabled=false;}
     });
     function canvasDataURL(file:File):Promise<string>{return new Promise((resolve,reject)=>{

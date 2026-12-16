@@ -1,5 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {send,originAllowed,configError,authorized,readJson,getCatalog,updateCatalog,uploadPass,uploadInvitationCover,validImage} from '../server/admin-shared.js';
+// IDs del catálogo base de src/data/catalog.ts. Las nuevas altas se validan contra el JSON.
+const baseIds=new Set(["zyc-invitacion","boda-zya","invitacion-boda-ayj","invitacion-romina-xv","inv-minecraft","valeria-xv-invitacion","scarlett-invitacion-xv","invtiacion-xv-mayte","bernardo-xv","gael-confirmacion","boda-f-y-a","saida-invitacion-xv-year","dylan-bautizo-invitacion","liamsantiagocumple"]);
 const allowedCategories=new Set(['Bodas','XV años','Celebraciones','Sacramentos']);
 const safeUrl=(value)=>{try{const url=new URL(value);if(url.protocol!=='https:'||!url.hostname.includes('.')||url.username||url.password||url.port)return null;return url.href;}catch{return null;}};
 const defaultName=(url)=>{const host=new URL(url).hostname.replace(/^www\./,'').split('.')[0];return host.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,90)||'Invitación';};
@@ -13,10 +15,23 @@ export default async function handler(req,res){
     if(req.method==='DELETE'){
       const {type,id}=await readJson(req,1000);
       if(!['invitaciones','pases'].includes(type)||typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id))return send(res,400,{error:'Datos incorrectos.'});
-      const result=await updateCatalog(data=>{const old=data[type].length;data[type]=data[type].filter(item=>item.id!==id);return data[type].length!==old;});
+      const result=await updateCatalog(data=>{const old=data[type].length;data[type]=data[type].filter(item=>item.id!==id);if(type==='invitaciones'&&Array.isArray(data.destacados))data.destacados=data.destacados.filter(x=>x!==id);return data[type].length!==old;});
       return send(res,result.updated?200:404,result.updated?{ok:true}:{error:'No se encontró el trabajo.'});
     }
     const body=await readJson(req,3_700_000);
+    if(body.type==='destacados'){
+      const ids=body.ids;
+      if(!Array.isArray(ids)||ids.length>12||ids.some(id=>typeof id!=='string'||id.length>90)||new Set(ids).size!==ids.length)return send(res,400,{error:'Selecciona hasta 12 invitaciones distintas.'});
+      let invalid=false;
+      const result=await updateCatalog(data=>{
+        invalid=ids.some(id=>!baseIds.has(id)&&!data.invitaciones.some(item=>item.id===id));
+        if(invalid)return false;
+        if(JSON.stringify(data.destacados||[])===JSON.stringify(ids))return false;
+        data.destacados=ids;
+      });
+      if(invalid)return send(res,400,{error:'Una invitación ya no existe. Actualiza la lista.'});
+      return send(res,200,{ok:true,destacados:result.data.destacados||[]});
+    }
     if(body.type==='invitacion'){
       const url=safeUrl(body.url),category=body.category;
       const name=(typeof body.name==='string'?body.name.trim():'')|| (url?defaultName(url):'');
