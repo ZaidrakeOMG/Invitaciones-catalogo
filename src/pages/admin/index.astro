@@ -15,7 +15,7 @@ import UiIcon from '../../components/UiIcon.astro';
 
     <div id="admin-content" hidden>
       <div class="admin-welcome"><span><UiIcon name="grid" size={14}/> PANEL CREATIVO</span><strong>¿Qué quieres agregar hoy?</strong></div><div class="admin-nav"><div role="tablist" aria-label="Administrar trabajos"><button type="button" data-tab="invitaciones" class="admin-tab is-active" role="tab" aria-selected="true"><UiIcon name="link" size={24}/><strong>Invitaciones</strong><small>Agregar por URL</small></button><button type="button" data-tab="pases" class="admin-tab" role="tab" aria-selected="false"><UiIcon name="image" size={24}/><strong>Pases digitales</strong><small>Subir imagen</small></button></div><button type="button" id="logout" class="admin-logout">Cerrar sesión</button></div>
-      <div id="tab-invitaciones" role="tabpanel" class="admin-panel admin-workpanel"><span class="admin-label">01 / INVITACIONES DIGITALES</span><h2>Publicar una invitación</h2><p>Pega la URL de tu diseño y selecciona su categoría.</p>
+      <div id="tab-invitaciones" role="tabpanel" class="admin-panel admin-workpanel"><span class="admin-label">01 / INVITACIONES DIGITALES</span><h2 id="invite-form-title">Publicar una invitación</h2><p id="invite-form-description">Pega la URL de tu diseño y selecciona su categoría.</p>
         <form id="invitation-form" class="admin-fields"><label for="invite-url">URL de la invitación <span>*</span></label><input id="invite-url" type="url" required placeholder="https://mi-invitacion.netlify.app/" pattern="https://.*" />
           <label for="invite-name">Nombre (opcional)</label><input id="invite-name" type="text" maxlength="90" placeholder="Ej. XV años Valentina" />
           <label for="invite-category">Categoría</label><select id="invite-category"><option>Bodas</option><option>XV años</option><option>Celebraciones</option><option>Sacramentos</option><option>Infantiles</option></select>
@@ -24,7 +24,7 @@ import UiIcon from '../../components/UiIcon.astro';
           <input id="invite-cover" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" />
           <div class="admin-image-actions"><button type="button" id="invite-paste" class="admin-image-action">Pegar imagen</button><button type="button" id="invite-clear" class="admin-image-action" hidden>Quitar imagen</button><small>También puedes usar Ctrl + V o ⌘ + V.</small></div>
           <img id="invite-cover-preview" class="admin-cover-preview" alt="Vista previa de la portada elegida" hidden />
-          <button type="submit" class="admin-button">Guardar invitación <UiIcon name="check" size={16}/></button></form>
+          <button type="submit" class="admin-button"><span id="invite-submit-label">Guardar invitación</span> <UiIcon name="check" size={16}/></button><button type="button" id="invite-edit-cancel" class="admin-image-action" hidden>Cancelar edición</button></form>
       </div>
       <div id="tab-pases" class="admin-panel admin-workpanel" role="tabpanel" hidden><span class="admin-label">02 / PASES DIGITALES</span><h2>Publicar un pase</h2><p>Selecciona un archivo o pega una imagen; se mostrará en tu galería.</p>
         <form id="pass-form" class="admin-fields"><label for="pass-image">Imagen del pase <span>*</span></label><label class="admin-dropzone" for="pass-image"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={24}/></span><strong id="pass-file-label">Elige una imagen de tu computadora</strong><small>JPG, PNG o WEBP · se optimiza automáticamente</small></label><input id="pass-image" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" /><div class="admin-image-actions"><button type="button" id="pass-paste" class="admin-image-action">Pegar imagen</button><button type="button" id="pass-clear" class="admin-image-action" hidden>Quitar imagen</button><small>También puedes usar Ctrl + V o ⌘ + V.</small></div><img id="pass-preview" alt="Vista previa del pase" hidden /><span class="admin-hint">Solo se publica la imagen, sin nombres ni otros datos.</span><button type="submit" class="admin-button">Subir pase <UiIcon name="upload" size={16}/></button></form>
@@ -39,7 +39,7 @@ import UiIcon from '../../components/UiIcon.astro';
         <button type="button" id="featured-save" class="admin-button" disabled>Guardar orden de inicio <UiIcon name="check" size={16}/></button>
         <p id="featured-message" class="featured-message" role="status" aria-live="polite"></p>
       </section>
-      <div class="admin-panel admin-existing"><span class="admin-label">TU HISTORIAL</span><h2>Trabajos publicados</h2><p>Administra las nuevas publicaciones de tu catálogo.</p><div id="admin-list" class="admin-list"></div></div>
+      <div class="admin-panel admin-existing"><span class="admin-label">TU HISTORIAL</span><h2>Trabajos publicados</h2><p>Selecciona una invitación para editar sus datos.</p><label id="admin-search-label" for="admin-search">Buscar invitaciones</label><input id="admin-search" type="search" placeholder="Nombre o categoría"/><div id="admin-list" class="admin-list"></div></div>
       <p class="admin-publication">Los cambios se guardan en GitHub y aparecen en el catálogo público después de la publicación automática de Vercel.</p>
     </div>
     <div id="admin-status" class="admin-status" role="status" aria-live="polite"></div>
@@ -47,7 +47,7 @@ import UiIcon from '../../components/UiIcon.astro';
   <script>
     import { catalog as baseCatalog } from '../../data/catalog';
     type Item={id:string;name?:string;category?:string;url?:string;image?:string;cover?:string};
-    type Catalog={invitaciones:Item[];pases:Item[];destacados?:string[]};
+    type Catalog={invitaciones:Item[];pases:Item[];destacados?:string[];ediciones?:Record<string,Partial<Item>>};
     const loginPanel=document.getElementById('admin-login')!;
     const content=document.getElementById('admin-content')!;
     const status=document.getElementById('admin-status')!;
@@ -58,6 +58,8 @@ import UiIcon from '../../components/UiIcon.astro';
     const coverPreview=document.getElementById('invite-cover-preview') as HTMLImageElement;
     let active:'invitaciones'|'pases'='invitaciones';
     let catalog:Catalog={invitaciones:[],pases:[]};
+    let editingId:string|null=null;
+    const adminSearch=document.getElementById('admin-search') as HTMLInputElement;
     let featuredDraft:string[]=[];
     let featuredSaved:string[]=[];
     let featuredBusy=false;
@@ -69,7 +71,7 @@ import UiIcon from '../../components/UiIcon.astro';
     const featuredSave=document.getElementById('featured-save') as HTMLButtonElement;
     const featuredClear=document.getElementById('featured-clear') as HTMLButtonElement;
     const featuredMessage=document.getElementById('featured-message')!;
-    const allFeaturedItems=()=>[...catalog.invitaciones.slice().reverse().map(item=>({...item,cover:item.cover||'/invitation-previews/nuevo-'+item.id+'.jpg',fallback:''})),...baseCatalog.map(item=>({id:item.slug,name:item.name,category:item.category,url:item.externalDemo,cover:'/invitation-previews/'+item.slug+'.jpg',fallback:item.cover||'/previews/'+item.slug+'.svg'}))].filter((item,index,all)=>all.findIndex(x=>x.url===item.url)===index);
+    const allFeaturedItems=()=>[...catalog.invitaciones.slice().reverse().map(item=>({...item,cover:item.cover||'/invitation-previews/nuevo-'+item.id+'.jpg',fallback:''})),...baseCatalog.map(item=>{const edit=catalog.ediciones?.[item.slug];return {id:item.slug,name:edit?.name||item.name,category:edit?.category||item.category,url:edit?.url||item.externalDemo,cover:edit?.cover||'/invitation-previews/'+item.slug+'.jpg',fallback:item.cover||'/previews/'+item.slug+'.svg'};})].filter((item,index,all)=>all.findIndex(x=>x.url===item.url)===index);
     const featureNotice=(message:string,error=false)=>{featuredMessage.textContent=message;featuredMessage.classList.toggle('is-error',error);};
     function renderFeatured(){
       const items=allFeaturedItems(), byId=new Map(items.map(item=>[item.id,item]));
@@ -122,22 +124,29 @@ import UiIcon from '../../components/UiIcon.astro';
     function selected(name:'invitaciones'|'pases'){
       active=name;
       document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button=>{const is=button.dataset.tab===name;button.classList.toggle('is-active',is);button.setAttribute('aria-selected',String(is));});
-      document.getElementById('tab-invitaciones')!.hidden=name!=='invitaciones';document.getElementById('tab-pases')!.hidden=name!=='pases';featuredPanel.hidden=name!=='invitaciones';render();
+      document.getElementById('tab-invitaciones')!.hidden=name!=='invitaciones';document.getElementById('tab-pases')!.hidden=name!=='pases';featuredPanel.hidden=name!=='invitaciones';adminSearch.hidden=name!=='invitaciones';document.getElementById('admin-search-label')!.hidden=name!=='invitaciones';render();
     }
     async function load(){
       try{catalog=await request('/api/items');const valid=new Set(allFeaturedItems().map(item=>item.id));featuredSaved=(Array.isArray(catalog.destacados)?catalog.destacados:[]).filter(id=>valid.has(id));featuredDraft=[...featuredSaved];featuredReady=true;renderFeatured();render();}catch(e){say((e as Error).message,true);}
     }
     function render(){
-      list.replaceChildren();const items=[...catalog[active]].reverse();
-      if(items.length===0){const empty=document.createElement('p');empty.className='admin-muted';empty.textContent='Todavía no hay nuevos trabajos en esta sección.';list.append(empty);return;}
+      list.replaceChildren();const term=adminSearch.value.trim().toLocaleLowerCase('es');const items:Item[]=active==='invitaciones'?allFeaturedItems().filter(item=>((item.name||'')+' '+(item.category||'')).toLocaleLowerCase('es').includes(term)):[...catalog.pases].reverse();
+      if(items.length===0){const empty=document.createElement('p');empty.className='admin-muted';empty.textContent='No hay trabajos que coincidan en esta sección.';list.append(empty);return;}
       items.forEach(item=>{
         const row=document.createElement('div');row.className='admin-list-item';
         const label=document.createElement('div');label.className='admin-list-item__name';
         if(active==='pases'&&item.image){const img=document.createElement('img');img.src=item.image;img.alt='Imagen de pase';label.append(img);}
         else{const thumb=document.createElement('img');thumb.src=item.cover||`/invitation-previews/nuevo-${item.id}.jpg`;thumb.alt='Portada de invitación';thumb.onerror=()=>{thumb.hidden=true;};label.append(thumb);const heading=document.createElement('strong');heading.textContent=item.name||'Invitación';label.append(heading);const sub=document.createElement('small');sub.textContent=item.category||'';label.append(sub);}
-        const del=document.createElement('button');del.type='button';del.dataset.deleteId=item.id;del.textContent='Eliminar';del.setAttribute('aria-label','Eliminar trabajo');row.append(label,del);list.append(row);
+        const del=document.createElement('button');del.type='button';del.dataset.deleteId=item.id;del.textContent='Eliminar';del.setAttribute('aria-label','Eliminar trabajo');row.append(label);
+        if(active==='invitaciones'){
+          const edit=document.createElement('button');edit.type='button';edit.dataset.editId=item.id;edit.textContent='Editar';edit.setAttribute('aria-label','Editar '+(item.name||'invitación'));edit.className='admin-edit-action';row.append(edit);
+          label.addEventListener('click',()=>startEdit(item));label.style.cursor='pointer';
+        }
+        if(active==='pases'||catalog.invitaciones.some(x=>x.id===item.id))row.append(del);
+        list.append(row);
       });
     }
+    adminSearch.addEventListener('input',render);
     document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>selected(btn.dataset.tab as 'invitaciones'|'pases')));
     document.getElementById('login-form')?.addEventListener('submit',async e=>{
       e.preventDefault();const form=e.currentTarget as HTMLFormElement;const button=form.querySelector<HTMLButtonElement>('button[type=submit]')!;button.disabled=true;say('');
@@ -161,6 +170,30 @@ import UiIcon from '../../components/UiIcon.astro';
       if(file){choice.url=URL.createObjectURL(file);choice.preview.src=choice.url;}
       else choice.preview.removeAttribute('src');
     }
+    function resetEdit(){
+      editingId=null;
+      (document.getElementById('invitation-form') as HTMLFormElement).reset();
+      chooseImage(coverChoice,null);
+      document.getElementById('invite-form-title')!.textContent='Publicar una invitación';
+      document.getElementById('invite-form-description')!.textContent='Pega la URL de tu diseño y selecciona su categoría.';
+      document.getElementById('invite-submit-label')!.textContent='Guardar invitación';
+      document.getElementById('invite-edit-cancel')!.hidden=true;
+    }
+    function startEdit(item:Item){
+      if((document.querySelector('#invitation-form button[type=submit]') as HTMLButtonElement).disabled)return;
+      resetEdit();selected('invitaciones');editingId=item.id;
+      (document.getElementById('invite-url') as HTMLInputElement).value=item.url||'';
+      (document.getElementById('invite-name') as HTMLInputElement).value=item.name||'';
+      (document.getElementById('invite-category') as HTMLSelectElement).value=item.category||'Bodas';
+      if(item.cover){coverPreview.src=item.cover;coverPreview.hidden=false;}
+      document.getElementById('invite-form-title')!.textContent='Editar invitación';
+      document.getElementById('invite-form-description')!.textContent='Actualiza el nombre, enlace, categoría o portada. Si no eliges una imagen nueva, conservaremos la actual.';
+      document.getElementById('invite-submit-label')!.textContent='Guardar cambios';
+      document.getElementById('invite-edit-cancel')!.hidden=false;
+      document.getElementById('tab-invitaciones')!.scrollIntoView({behavior:'smooth',block:'start'});
+      document.getElementById('invite-name')!.focus({preventScroll:true});
+    }
+    document.getElementById('invite-edit-cancel')?.addEventListener('click',resetEdit);
     function fromClipboard(blob:Blob){return new File([blob],'captura.'+(blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1]),{type:blob.type});}
     for(const choice of [coverChoice,passChoice]){
       choice.input.addEventListener('change',()=>{const file=choice.input.files?.[0];if(file)chooseImage(choice,file);});
@@ -191,9 +224,9 @@ import UiIcon from '../../components/UiIcon.astro';
         if(coverFile&&!['image/jpeg','image/png','image/webp'].includes(coverFile.type))throw new Error('Sube una portada JPG, PNG o WEBP.');
         const cover=coverFile?await canvasDataURL(coverFile):undefined;
         say(cover?'Guardando invitación y portada…':'Guardando invitación…');
-        await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'invitacion',url:(document.getElementById('invite-url') as HTMLInputElement).value,name:(document.getElementById('invite-name') as HTMLInputElement).value,category:(document.getElementById('invite-category') as HTMLSelectElement).value,cover})});
-        form.reset();chooseImage(coverChoice,null);
-        await load();say(cover?'Invitación y portada guardadas. Aparecerán al publicarse Vercel.':'Invitación guardada. Aparecerá entre las más recientes después de las destacadas; su portada real se generará automáticamente.');
+        await request('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:editingId?'editar_invitacion':'invitacion',id:editingId||undefined,url:(document.getElementById('invite-url') as HTMLInputElement).value,name:(document.getElementById('invite-name') as HTMLInputElement).value,category:(document.getElementById('invite-category') as HTMLSelectElement).value,cover})});
+        const wasEditing=Boolean(editingId);resetEdit();
+        await load();say(wasEditing?'Cambios guardados. Vercel actualizará la invitación sin duplicarla.':cover?'Invitación y portada guardadas. Aparecerán al publicarse Vercel.':'Invitación guardada. Aparecerá entre las más recientes después de las destacadas; su portada real se generará automáticamente.');
       }catch(err){say((err as Error).message,true);}finally{button.disabled=false;}
     });
     function canvasDataURL(file:File):Promise<string>{return new Promise((resolve,reject)=>{
@@ -219,6 +252,7 @@ import UiIcon from '../../components/UiIcon.astro';
       catch(err){say((err as Error).message,true);}finally{button.disabled=false;}
     });
     list.addEventListener('click',async e=>{
+      const edit=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-edit-id]');if(edit){const item=allFeaturedItems().find(x=>x.id===edit.dataset.editId);if(item)startEdit(item);return;}
       const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-delete-id]');if(!button||!confirm('¿Eliminar este trabajo del catálogo?'))return;
       button.disabled=true;
       try{await request('/api/items',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:active,id:button.dataset.deleteId})});await load();say('Trabajo retirado de la lista. Vercel actualizará el catálogo.');}
@@ -233,3 +267,6 @@ import UiIcon from '../../components/UiIcon.astro';
     }).catch(()=>showAdmin(false));
   </script>
 </BaseLayout>
+<style is:global>
+.admin-list-item .admin-edit-action{color:#fff;background:#382e28;border-color:#382e28;border-radius:8px;padding:8px 13px;white-space:nowrap;cursor:pointer}.admin-list-item .admin-edit-action:hover{background:#654b3a;color:white}#admin-search{width:100%;margin:8px 0 18px;box-sizing:border-box}#invite-edit-cancel[hidden],#admin-search[hidden],#admin-search-label[hidden]{display:none!important}
+</style>
