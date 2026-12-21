@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {send,originAllowed,configError,authorized,readJson,getCatalog,updateCatalog,uploadPass,uploadInvitationCover,validImage} from '../server/admin-shared.js';
 // IDs del catálogo base de src/data/catalog.ts. Las nuevas altas se validan contra el JSON.
 const baseIds=new Set(["zyc-invitacion","boda-zya","invitacion-boda-ayj","invitacion-romina-xv","inv-minecraft","valeria-xv-invitacion","scarlett-invitacion-xv","invtiacion-xv-mayte","bernardo-xv","gael-confirmacion","boda-f-y-a","saida-invitacion-xv-year","dylan-bautizo-invitacion","liamsantiagocumple"]);
-const allowedCategories=new Set(['Bodas','XV años','Celebraciones','Sacramentos']);
+const allowedCategories=new Set(['Bodas','XV años','Celebraciones','Sacramentos','Infantiles']);
 const safeUrl=(value)=>{try{const url=new URL(value);if(url.protocol!=='https:'||!url.hostname.includes('.')||url.username||url.password||url.port)return null;return url.href;}catch{return null;}};
 const defaultName=(url)=>{const host=new URL(url).hostname.replace(/^www\./,'').split('.')[0];return host.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,90)||'Invitación';};
 export default async function handler(req,res){
