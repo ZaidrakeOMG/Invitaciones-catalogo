@@ -10,14 +10,18 @@ import { resolve } from 'node:path';
 
 type ExtraInvite = { id: string; name: string; category: string; url: string; cover?: string; createdAt?: string };
 type ExtraPass = { id: string; image: string };
-const extra = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/catalogo-adicional.json'), 'utf8')) as {invitaciones?: ExtraInvite[]; pases?: ExtraPass[]; destacados?: string[]};
-const original = catalog.map(item => ({
-  id: item.slug, name: item.name, category: item.category, url: item.externalDemo,
-  cover: '/invitation-previews/' + item.slug + '.jpg', fallback: item.cover || '/previews/' + item.slug + '.svg'
-}));
+const extra = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/catalogo-adicional.json'), 'utf8')) as {invitaciones?: ExtraInvite[]; pases?: ExtraPass[]; destacados?: string[]; ediciones?: Record<string, Partial<ExtraInvite>>};
+const customCover = (value?: string) => typeof value === 'string' && /^\/invitation-previews\/nuevo-[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(value) ? value : undefined;
+const original = catalog.map(item => {
+  const edit=extra.ediciones?.[item.slug];
+  return {
+    id:item.slug, name:edit?.name || item.name, category:edit?.category || item.category, url:edit?.url || item.externalDemo,
+    cover:customCover(edit?.cover) || '/invitation-previews/' + item.slug + '.jpg', fallback:item.cover || '/previews/' + item.slug + '.svg'
+  };
+});
 const recent = (extra.invitaciones || []).filter(item => /^[0-9a-f-]{36}$/i.test(item.id) && /^https:\/\//i.test(item.url)).map((item, index) => ({item, index})).sort((a,b) => (Date.parse(b.item.createdAt || '') || 0) - (Date.parse(a.item.createdAt || '') || 0) || b.index - a.index).map(({item}) => {
   const prefix = '/invitation-previews/nuevo-' + item.id + '.';
-  const cover = ['jpg','png','webp'].some(ext => item.cover === prefix + ext) ? item.cover! : prefix + 'jpg';
+  const cover = customCover(item.cover) || prefix + 'jpg';
   return { id: item.id, name: item.name, category: item.category, url: item.url, cover, fallback: '' };
 });
 const allInvitations = [...recent, ...original].filter((item,index,all) => all.findIndex(x => x.url === item.url) === index);
