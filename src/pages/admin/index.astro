@@ -138,12 +138,13 @@ import UiIcon from '../../components/UiIcon.astro';
         if(active==='pases'&&item.image){const img=document.createElement('img');img.src=item.image;img.alt='Imagen de pase';label.append(img);}
         else{const thumb=document.createElement('img');thumb.src=item.cover||`/invitation-previews/nuevo-${item.id}.jpg`;thumb.alt='Portada de invitación';thumb.onerror=()=>{thumb.hidden=true;};label.append(thumb);const heading=document.createElement('strong');heading.textContent=item.name||'Invitación';label.append(heading);const sub=document.createElement('small');sub.textContent=item.category||'';label.append(sub);}
         const del=document.createElement('button');del.type='button';del.dataset.deleteId=item.id;del.textContent='Eliminar';del.setAttribute('aria-label','Eliminar trabajo');row.append(label);
+        const actions=document.createElement('div');actions.className='admin-list-actions';
         if(active==='invitaciones'){
-          const edit=document.createElement('button');edit.type='button';edit.dataset.editId=item.id;edit.textContent='Editar';edit.setAttribute('aria-label','Editar '+(item.name||'invitación'));edit.className='admin-edit-action';row.append(edit);
+          const edit=document.createElement('button');edit.type='button';edit.dataset.editId=item.id;edit.textContent='Editar';edit.setAttribute('aria-label','Editar '+(item.name||'invitación'));edit.className='admin-edit-action';actions.append(edit);
           label.addEventListener('click',()=>startEdit(item));label.style.cursor='pointer';
         }
-        if(active==='pases'||catalog.invitaciones.some(x=>x.id===item.id))row.append(del);
-        list.append(row);
+        if(active==='pases'||catalog.invitaciones.some(x=>x.id===item.id))actions.append(del);
+        row.append(actions);list.append(row);
       });
     }
     adminSearch.addEventListener('input',render);
@@ -268,5 +269,5 @@ import UiIcon from '../../components/UiIcon.astro';
   </script>
 </BaseLayout>
 <style is:global>
-.admin-list-item .admin-edit-action{color:#fff;background:#382e28;border-color:#382e28;border-radius:8px;padding:8px 13px;white-space:nowrap;cursor:pointer}.admin-list-item .admin-edit-action:hover{background:#654b3a;color:white}#admin-search{width:100%;margin:8px 0 18px;box-sizing:border-box}#invite-edit-cancel[hidden],#admin-search[hidden],#admin-search-label[hidden]{display:none!important}
+.admin-list-item__name{flex:1;min-width:0}.admin-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;margin-left:auto}.admin-list-actions>button{flex:none;min-height:39px;white-space:nowrap}.admin-list-item .admin-edit-action{color:#fff;background:#382e28;border-color:#382e28;border-radius:8px;padding:8px 13px;white-space:nowrap;cursor:pointer}.admin-list-item .admin-edit-action:hover{background:#654b3a;color:white}#admin-search{width:100%;margin:8px 0 18px;box-sizing:border-box}#invite-edit-cancel[hidden],#admin-search[hidden],#admin-search-label[hidden]{display:none!important}
 </style>
