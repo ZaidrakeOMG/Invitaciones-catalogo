@@ -230,5 +230,12 @@
     "133b68a6-6874-4f32-aceb-303a317ebbe5",
     "c04ebb11-8da7-4e9d-811d-61725a15a1ae",
     "74ebed59-b375-4c5d-b235-0236980edc0b"
-  ]
+  ],
+  "ediciones": {
+    "inv-minecraft": {
+      "name": "Aventura Minecraft",
+      "category": "Infantiles",
+      "url": "https://inv-minecraft.netlify.app/"
+    }
+  }
 }
