@@ -18,7 +18,7 @@ import UiIcon from '../../components/UiIcon.astro';
       <div id="tab-invitaciones" role="tabpanel" class="admin-panel admin-workpanel"><span class="admin-label">01 / INVITACIONES DIGITALES</span><h2>Publicar una invitación</h2><p>Pega la URL de tu diseño y selecciona su categoría.</p>
         <form id="invitation-form" class="admin-fields"><label for="invite-url">URL de la invitación <span>*</span></label><input id="invite-url" type="url" required placeholder="https://mi-invitacion.netlify.app/" pattern="https://.*" />
           <label for="invite-name">Nombre (opcional)</label><input id="invite-name" type="text" maxlength="90" placeholder="Ej. XV años Valentina" />
-          <label for="invite-category">Categoría</label><select id="invite-category"><option>Bodas</option><option>XV años</option><option>Celebraciones</option><option>Sacramentos</option></select>
+          <label for="invite-category">Categoría</label><select id="invite-category"><option>Bodas</option><option>XV años</option><option>Celebraciones</option><option>Sacramentos</option><option>Infantiles</option></select>
           <label for="invite-cover">Portada personalizada (opcional)</label>
           <label class="admin-dropzone admin-dropzone--cover" for="invite-cover"><span class="admin-dropzone__icon" aria-hidden="true"><UiIcon name="image" size={22}/></span><strong id="invite-cover-label">Elegir captura de la invitación</strong><small>Elige un archivo o pega una captura. Si no agregas portada, se generará automáticamente.</small></label>
           <input id="invite-cover" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" />
