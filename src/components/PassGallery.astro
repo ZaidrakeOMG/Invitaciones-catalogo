@@ -2,8 +2,9 @@
 import UiIcon from './UiIcon.astro';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-const demoVideo = '/videos/sistema-pases-cazami.mp4';
-const hasDemoVideo = existsSync(resolve(process.cwd(), 'public/videos/sistema-pases-cazami.mp4'));
+const demoVideo = existsSync(resolve(process.cwd(), 'public/videos/sistema-pases-cazami.mp4'))
+  ? '/videos/sistema-pases-cazami.mp4'
+  : 'https://videocdn.pollo.ai/web-cdn/pollo/production/cmu7aahdm1atb12xljrdybs2w/mcp-file/1797865062061-e42f8ddc-149f-474a-85c1-fc55a746515e.mp4';
 import { contactHref, prices } from '../data/site';
 const passes=[
  {image:'/passes/aislinn-jose.webp',name:'Aislinn & José'},
@@ -22,10 +23,10 @@ const passes=[
    <span>Sistema de pases con pases personalizados · <strong id="cz-generator-price" class="cz-pass-price" data-price="passes" data-mxn={prices.passGenerator} aria-live="polite">{`$${prices.passGenerator} MXN`}</strong></span>
    <span>Toca cualquier diseño para verlo completo.</span>
   </header>
-  {hasDemoVideo && <section class="cz-pass-demo" aria-labelledby="cz-pass-demo-title">
-   <div class="cz-pass-demo-copy"><p>CONOCE EL SISTEMA</p><h3 id="cz-pass-demo-title">¿Cómo funcionan los pases digitales?</h3><span>Descubre cómo utilizar nuestro sistema de pases personalizados para tu evento.</span></div>
+  <section class="cz-pass-demo" aria-labelledby="cz-pass-demo-title">
+   <div class="cz-pass-demo-copy"><p>CONOCE EL SISTEMA</p><h3 id="cz-pass-demo-title">¿Cómo funcionan los pases digitales?</h3><span>Descubre cómo utilizar nuestro sistema de pases personalizados para tu evento.</span><a class="cz-pass-demo-link" href={demoVideo} target="_blank" rel="noopener noreferrer">Abrir video en otra pestaña ↗</a></div>
    <video class="cz-pass-demo-video" controls playsinline preload="metadata" aria-label="Video explicativo del sistema de pases digitales de CAZAMI Studio"><source src={demoVideo} type="video/mp4"/>Tu navegador no admite el video. <a href={demoVideo}>Ver video</a>.</video>
-  </section>}
+  </section>
   <div class="cz-pass-carousel" aria-roledescription="carrusel" aria-label="Ejemplos de pases digitales">
    <button type="button" class="cz-pass-arrow cz-pass-prev" aria-label="Pase anterior"><UiIcon name="chevron-left" size={21}/></button>
    <div class="cz-pass-rail" id="passes-rail" tabindex="0" aria-label="Desliza o usa las flechas para recorrer los pases">
@@ -171,6 +172,7 @@ const passes=[
  .cz-pass-demo-copy p{font:600 10px/1.4 'DM Sans',sans-serif;letter-spacing:.17em;color:#946b50;margin:0 0 8px}
  .cz-pass-demo-copy h3{font:500 clamp(28px,4vw,42px)/1.08 'Cormorant Garamond',Georgia,serif;color:#382e28;margin:0 0 12px}
  .cz-pass-demo-copy span{font:400 14px/1.6 'DM Sans',sans-serif;color:#79685e}
+ .cz-pass-demo-link{display:block;margin-top:14px;color:#654b3a;text-decoration:underline;text-underline-offset:3px;font:500 12px/1.4 'DM Sans',sans-serif}
  .cz-pass-demo-video{display:block;width:min(100%,310px);aspect-ratio:9/16;max-height:68vh;border-radius:13px;background:#211b18;object-fit:contain}
  @media(max-width:700px){.cz-pass-demo{flex-direction:column;gap:18px}.cz-pass-demo-copy{text-align:center}.cz-pass-demo-video{width:min(100%,300px);max-height:70vh}}
  .cz-pass-gallery{background:#f8f5ef;color:#382e28;border-top:1px solid #e9e0d5;padding:clamp(35px,5vw,65px) 0!important;scroll-margin-top:80px}
