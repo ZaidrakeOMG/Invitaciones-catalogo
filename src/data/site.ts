@@ -15,7 +15,7 @@ export const site = {
   email: '',
 } as const;
 
-export const prices = { invitation: 180, passGenerator: 100 } as const;
+export const prices = { invitation: 180, passGenerator: 150 } as const;
 
 export function contactHref(message = 'Hola, CAZAMI. Me gustaría solicitar una cotización para una invitación digital personalizada. ¿Me pueden dar información?') {
   return site.whatsapp
