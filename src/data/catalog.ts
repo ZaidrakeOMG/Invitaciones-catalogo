@@ -1,8 +1,8 @@
 /** 14 demostraciones externas. Las capturas reales disponibles se usan como respaldo de las portadas actualizadas.
  Las fotos de pases viven exclusivamente en public/passes. */
-export type Category = 'Bodas' | 'XV años' | 'Celebraciones' | 'Sacramentos' | 'Infantiles';
+export type Category = 'Bodas' | 'XV años' | 'Celebraciones' | 'Sacramentos' | 'Infantiles' | 'Revelación' | 'Baby Shower';
 export interface Invite {slug:string; name:string; category:Category; subtitle:string; description:string; mood:string; externalDemo:string; cover?:string}
-export const categories = ['Todas', 'Bodas', 'XV años', 'Celebraciones', 'Sacramentos', 'Infantiles'] as const;
+export const categories = ['Todas', 'Bodas', 'XV años', 'Celebraciones', 'Sacramentos', 'Infantiles', 'Revelación', 'Baby Shower'] as const;
 export const catalog: Invite[] = [
   {"slug": "zyc-invitacion", "name": "Zaid & Camila", "category": "Bodas", "subtitle": "El comienzo de nuestro para siempre", "description": "Una invitación cinematográfica para la boda de Zaid y Camila, con fotografía a pantalla completa y detalles elegantes. Abre la demostración original para disfrutarla completa.", "mood": "Cinematográfica · Romántica", "externalDemo": "https://zyc-invitacion.netlify.app/", "cover": "/previews-real/zyc-invitacion.png"},
   {"slug": "boda-zya", "name": "Z & A", "category": "Bodas", "subtitle": "Una historia escrita con amor", "description": "Una invitación de boda de nuestro portafolio. Explora su sitio original para descubrir la experiencia y los detalles de esta celebración.", "mood": "Romántica · Editorial", "externalDemo": "https://boda-zya.netlify.app/"},
