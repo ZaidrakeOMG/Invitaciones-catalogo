@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {send,originAllowed,configError,authorized,readJson,getCatalog,updateCatalog,uploadPass,uploadInvitationCover,validImage} from '../server/admin-shared.js';
 // IDs del catálogo base de src/data/catalog.ts. Las nuevas altas se validan contra el JSON.
 const baseIds=new Set(["zyc-invitacion","boda-zya","invitacion-boda-ayj","invitacion-romina-xv","inv-minecraft","valeria-xv-invitacion","scarlett-invitacion-xv","invtiacion-xv-mayte","bernardo-xv","gael-confirmacion","boda-f-y-a","saida-invitacion-xv-year","dylan-bautizo-invitacion","liamsantiagocumple"]);
+const baseUrls=new Map([["zyc-invitacion","https://zyc-invitacion.netlify.app/"],["boda-zya","https://boda-zya.netlify.app/"],["invitacion-boda-ayj","https://invitacion-boda-ayj.netlify.app/"],["invitacion-romina-xv","https://invitacion-romina-xv.netlify.app/"],["inv-minecraft","https://inv-minecraft.netlify.app/"],["valeria-xv-invitacion","https://valeria-xv-invitacion.netlify.app/"],["scarlett-invitacion-xv","https://scarlett-invitacion-xv.netlify.app/"],["invtiacion-xv-mayte","https://invtiacion-xv-mayte.netlify.app/"],["bernardo-xv","https://bernardo-xv.netlify.app/"],["gael-confirmacion","https://gael-confirmacion.netlify.app/"],["boda-f-y-a","https://boda-f-y-a.netlify.app/"],["saida-invitacion-xv-year","https://saida-invitacion-xv-year.netlify.app/"],["dylan-bautizo-invitacion","https://dylan-bautizo-invitacion.netlify.app/"],["liamsantiagocumple","https://liamsantiagocumple.netlify.app/"]]);
 const allowedCategories=new Set(['Bodas','XV años','Celebraciones','Sacramentos','Infantiles']);
 const safeUrl=(value)=>{try{const url=new URL(value);if(url.protocol!=='https:'||!url.hostname.includes('.')||url.username||url.password||url.port)return null;return url.href;}catch{return null;}};
 const defaultName=(url)=>{const host=new URL(url).hostname.replace(/^www\./,'').split('.')[0];return host.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,90)||'Invitación';};
@@ -31,6 +32,37 @@ export default async function handler(req,res){
       });
       if(invalid)return send(res,400,{error:'Una invitación ya no existe. Actualiza la lista.'});
       return send(res,200,{ok:true,destacados:result.data.destacados||[]});
+    }
+    if(body.type==='editar_invitacion'){
+      const id=body.id,url=safeUrl(body.url),category=body.category;
+      const name=typeof body.name==='string'?body.name.trim():'';
+      if(typeof id!=='string'||(!baseIds.has(id)&&!/^[0-9a-f-]{36}$/i.test(id))||!url||!allowedCategories.has(category)||!name||name.length>90)return send(res,400,{error:'Indica nombre, categoría y URL HTTPS válida.'});
+      const isBase=baseIds.has(id);
+      const duplicate=(data)=>data.invitaciones.some(x=>x.id!==id&&x.url===url)||[...baseUrls].some(([key,value])=>key!==id&&(data.ediciones?.[key]?.url||value)===url);
+      const {data:existing}=await getCatalog();
+      if(!isBase&&!existing.invitaciones.some(x=>x.id===id))return send(res,404,{error:'No se encontró la invitación.'});
+      if(duplicate(existing))return send(res,409,{error:'Esa URL ya corresponde a otra invitación.'});
+      let cover;
+      if(body.cover!=null&&body.cover!==''){
+        const match=typeof body.cover==='string'&&body.cover.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+        if(!match)return send(res,400,{error:'La portada debe ser JPG, PNG o WEBP.'});
+        if(match[1].length>3_400_000)return send(res,413,{error:'La portada es demasiado grande.'});
+        const buffer=Buffer.from(match[1],'base64'),ext=validImage(buffer);
+        if(!ext)return send(res,400,{error:'La portada no es válida o supera 2.5 MB.'});
+        cover=await uploadInvitationCover(randomUUID(),buffer,ext);
+      }
+      let problem=0;
+      await updateCatalog(data=>{
+        problem=0;
+        if(duplicate(data)){problem=409;return false;}
+        const item=data.invitaciones.find(x=>x.id===id);
+        if(!isBase&&!item){problem=404;return false;}
+        const changes={name,category,url,...(cover?{cover}:{})};
+        if(isBase){data.ediciones=data.ediciones||{};data.ediciones[id]={...data.ediciones[id],...changes};}
+        else Object.assign(item,changes);
+      });
+      if(problem)return send(res,problem,{error:problem===409?'Esa URL ya corresponde a otra invitación.':'No se encontró la invitación.'});
+      return send(res,200,{ok:true});
     }
     if(body.type==='invitacion'){
       const url=safeUrl(body.url),category=body.category;
